@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Double Pendulum</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="brand-header">
+  <a href="../index.html" class="brand-back">返回</a>
+  <div class="brand-copy">
+    <h1>双摆混沌</h1>
+  </div>
+  <div class="header-actions">
+    <button id="dp-help-btn" class="icon-btn" title="知识说明">?</button>
+  </div>
+</header>
+
+<main class="app-main">
+  <aside class="sidebar">
+    <div class="param-group open">
+      <h3 data-toggle>物理参数</h3>
+      <div class="group-body">
+        <label class="control-row">重力 g <input type="range" id="dp-g" min="1" max="20" step="0.1" value="9.81"><span id="dp-g-val">9.81</span></label>
+        <label class="control-row">杆长 L₁ <input type="range" id="dp-l1" min="0.5" max="3" step="0.1" value="1.0"><span id="dp-l1-val">1.0</span></label>
+        <label class="control-row">杆长 L₂ <input type="range" id="dp-l2" min="0.5" max="3" step="0.1" value="1.0"><span id="dp-l2-val">1.0</span></label>
+        <label class="control-row">质量 m₁ <input type="range" id="dp-m1" min="0.5" max="5" step="0.1" value="1.0"><span id="dp-m1-val">1.0</span></label>
+        <label class="control-row">质量 m₂ <input type="range" id="dp-m2" min="0.5" max="5" step="0.1" value="1.0"><span id="dp-m2-val">1.0</span></label>
+        <label class="control-row">阻尼 <input type="range" id="dp-damp" min="0" max="0.1" step="0.001" value="0"><span id="dp-damp-val">0.000</span></label>
+      </div>
+    </div>
+
+    <div class="param-group open">
+      <h3 data-toggle>初始条件</h3>
+      <div class="group-body">
+        <label class="control-row">θ₁ (°) <input type="range" id="dp-theta1" min="-180" max="180" step="1" value="120"><span id="dp-theta1-val">120</span></label>
+        <label class="control-row">θ₂ (°) <input type="range" id="dp-theta2" min="-180" max="180" step="1" value="90"><span id="dp-theta2-val">90</span></label>
+        <label class="control-row">摆数量 <input type="range" id="dp-count" min="2" max="20" step="1" value="8"><span id="dp-count-val">8</span></label>
+        <label class="control-row">初始偏差 Δθ <input type="range" id="dp-delta" min="0.001" max="1" step="0.001" value="0.001"><span id="dp-delta-val">0.001</span></label>
+      </div>
+    </div>
+
+    <div class="param-group open">
+      <h3 data-toggle>视觉风格</h3>
+      <div class="group-body">
+        <label class="select-row">绘制模式
+          <select id="dp-draw-mode">
+            <option value="tip">末端轨迹</option>
+            <option value="dual">双点轨迹</option>
+            <option value="strobe">频闪</option>
+            <option value="mandala">曼陀罗</option>
+            <option value="spark">火花</option>
+            <option value="poincare">庞加莱截面</option>
+          </select>
+        </label>
+        <label class="select-row">颜色主题
+          <select id="dp-color-theme">
+            <option value="rainbow">彩虹</option>
+            <option value="fire">火焰</option>
+            <option value="ocean">海洋</option>
+            <option value="neon">霓虹</option>
+            <option value="pastel">柔和</option>
+            <option value="mono">单色</option>
+          </select>
+        </label>
+        <label class="select-row">轨迹着色
+          <select id="dp-color-mode">
+            <option value="pendulum">按摆编号</option>
+            <option value="velocity">按速度</option>
+            <option value="energy">按能量</option>
+            <option value="time">时间渐变</option>
+          </select>
+        </label>
+        <label class="control-row">轨迹宽度 <input type="range" id="dp-trail-width" min="0.3" max="3" step="0.1" value="0.8"><span id="dp-trail-width-val">0.8</span></label>
+        <label class="check-label"><input type="checkbox" id="dp-glow"> 发光效果</label>
+        <label class="check-label"><input type="checkbox" id="dp-fade-trail"> 轨迹渐隐</label>
+        <label class="check-label"><input type="checkbox" id="dp-show-pendulum" checked> 显示摆体</label>
+        <label class="check-label"><input type="checkbox" id="dp-show-trail" checked> 显示轨迹</label>
+        <label class="check-label"><input type="checkbox" id="dp-show-phase"> 相空间</label>
+      </div>
+    </div>
+
+    <div class="param-group open">
+      <h3 data-toggle>速度控制</h3>
+      <div class="group-body">
+        <label class="control-row">时间步长 <input type="range" id="dp-dt" min="0.001" max="0.02" step="0.001" value="0.005"><span id="dp-dt-val">0.005</span></label>
+        <label class="control-row">速度倍率 <input type="range" id="dp-speed" min="1" max="10" step="1" value="3"><span id="dp-speed-val">3</span></label>
+      </div>
+    </div>
+  </aside>
+
+  <div class="canvas-area">
+    <canvas id="dp-trail-canvas"></canvas>
+    <canvas id="dp-canvas"></canvas>
+    <canvas id="dp-phase-canvas"></canvas>
+
+    <div class="float-panel status-panel">
+      <div class="hud-card">
+        <span class="hud-label">时间</span>
+        <span class="hud-value" id="dp-time">0.00s</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">能量</span>
+        <span class="hud-value" id="dp-energy">--</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Lyapunov</span>
+        <span class="hud-value lyapunov-value" id="dp-lyapunov">--</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">分叉</span>
+        <span class="hud-value" id="dp-diverge">--</span>
+      </div>
+    </div>
+
+    <div class="float-panel preset-panel">
+      <div class="preset-title">预设场景</div>
+      <button class="preset-btn" data-preset="fireworks">烟花</button>
+      <button class="preset-btn" data-preset="flower">花之舞</button>
+      <button class="preset-btn" data-preset="mandala">曼陀罗</button>
+      <button class="preset-btn" data-preset="ribbon">频闪带</button>
+      <button class="preset-btn" data-preset="starfield">星空</button>
+      <button class="preset-btn" data-preset="lissajous">利萨如</button>
+      <button class="preset-btn" data-preset="springmountain">上春山</button>
+      <button class="preset-btn" data-preset="damped">阻尼花</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-group toolbar-group-play">
+        <button id="dp-play" class="tb-btn primary">▶ 运行</button>
+        <button id="dp-reverse" class="tb-btn" title="时间反转">↺ 反转</button>
+        <button id="dp-step" class="tb-btn">▮▶ 步进</button>
+      </div>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <div class="toolbar-group toolbar-group-reset">
+        <button id="dp-reset" class="tb-btn">↻ 重置</button>
+        <button id="dp-clear-trail" class="tb-btn">✦ 清轨迹</button>
+        <button id="dp-export" class="tb-btn">⇩ 导出</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="dp-help-overlay" class="help-overlay" style="display:none">
+  <div class="help-modal">
+    <button class="help-close" id="dp-help-close">×</button>
+    <h2>双摆混沌画师 - 知识说明</h2>
+    <div class="help-content">
+      <section>
+        <h3>蝴蝶效应</h3>
+        <p>双摆是对初值敏感依赖的经典系统。即使初始角度只有极小差异，轨迹也会在短时间内显著分叉。</p>
+      </section>
+      <section>
+        <h3>Lyapunov 指数</h3>
+        <p>它衡量相邻轨迹分离速度。正值通常表示系统处于混沌状态，长期预测会变得困难。</p>
+      </section>
+      <section>
+        <h3>相空间</h3>
+        <p>以角度与角速度为坐标观察运动结构，可用于区分周期性运动和混沌运动。</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="js/double-pendulum.js"></script>
+</body>
+</html>

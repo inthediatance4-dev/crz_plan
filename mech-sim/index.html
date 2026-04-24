@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机械原理 - 四杆机构仿真</title>
+<link rel="stylesheet" href="style.css?v=20260423-target-rebuild-22">
+</head>
+<body>
+<header class="app-header">
+  <div class="topbar">
+    <a href="../index.html" class="back-link" aria-label="返回总览">←</a>
+    <div class="title-block">
+      <h1>机械原理</h1>
+      <span>四杆机构</span>
+    </div>
+    <div class="header-tools" aria-label="全局工具">
+      <button type="button" title="文档">□</button>
+      <button type="button" title="导入 / 导出">↥</button>
+      <button type="button" title="设置">⚙</button>
+      <button type="button" title="帮助">?</button>
+    </div>
+  </div>
+  <nav class="tab-nav" aria-label="模块导航">
+    <button class="tab-btn active" data-tab="fourbar">四杆机构</button>
+    <button class="tab-btn" data-tab="gear">齿轮啮合</button>
+    <button class="tab-btn" data-tab="gear-train">轮系</button>
+    <button class="tab-btn" data-tab="cam">凸轮机构</button>
+    <button class="tab-btn" data-tab="crank-slider">曲柄滑块</button>
+    <button class="tab-btn" data-tab="dof">自由度计算</button>
+  </nav>
+</header>
+
+<main class="app-main">
+  <section class="tab-panel active" id="panel-fourbar">
+    <div class="workbench-layout">
+      <aside class="sidebar control-console" aria-label="四杆机构参数面板">
+        <div class="panel-title compact-title">
+          <span>Parameters</span>
+          <strong>控制台</strong>
+        </div>
+
+        <div class="param-group control-block is-primary" data-open="true">
+          <h3>参数设置</h3>
+          <div class="group-body param-grid">
+            <label><span class="param-name">曲柄长度</span><i>l1</i><input type="range" id="fb-l1" min="20" max="120" value="60"><span id="fb-l1-val">60.00</span><em>mm</em></label>
+            <label><span class="param-name">连杆长度</span><i>l2</i><input type="range" id="fb-l2" min="60" max="200" value="140"><span id="fb-l2-val">140.00</span><em>mm</em></label>
+            <label><span class="param-name">摇杆长度</span><i>l3</i><input type="range" id="fb-l3" min="40" max="180" value="100"><span id="fb-l3-val">100.00</span><em>mm</em></label>
+            <label><span class="param-name">机架长度</span><i>l4</i><input type="range" id="fb-l4" min="40" max="200" value="120"><span id="fb-l4-val">120.00</span><em>mm</em></label>
+            <label><span class="param-name">角速度</span><i>ω</i><input type="range" id="fb-omega" min="10" max="180" step="1" value="120"><span id="fb-omega-val">120.00</span><em>°/s</em></label>
+          </div>
+        </div>
+
+        <div class="param-group control-block" data-open="true">
+          <h3>传动设置</h3>
+          <div class="group-body param-grid">
+            <label class="check-label toggle-row"><span>齿轮驱动</span><input type="checkbox" id="fb-gear-drive"></label>
+            <div id="fb-gear-section" class="nested-control">
+              <label><span class="param-name">齿数</span><i>z1</i><input type="range" id="fb-gz1" min="10" max="40" value="20"><span id="fb-gz1-val">20</span><em></em></label>
+              <label><span class="param-name">齿数</span><i>z2</i><input type="range" id="fb-gz2" min="10" max="60" value="40"><span id="fb-gz2-val">40</span><em></em></label>
+              <label><span class="param-name">模数</span><i>m</i><input type="range" id="fb-gm" min="1" max="5" step="0.5" value="2"><span id="fb-gm-val">2.00</span><em>mm</em></label>
+              <label><span class="param-name">齿轮角速度</span><i>ω1</i><input type="range" id="fb-gomega" min="30" max="240" step="1" value="150"><span id="fb-gomega-val">150.00</span><em>°/s</em></label>
+            </div>
+            <div class="derived-grid">
+              <div><span>传动比 i</span><strong id="fb-gear-ratio">2.000</strong></div>
+              <div><span>曲柄角速度</span><strong><b id="fb-crank-omega">120.00</b> °/s</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="param-group control-block" data-open="true">
+          <h3>结果速览</h3>
+          <div class="group-body metric-stack">
+            <div class="info-row"><span>机构类型</span><span id="fb-type">--</span></div>
+            <div class="info-row"><span>传动角 γ</span><span id="fb-gamma">--</span></div>
+            <div class="info-row"><span>极位夹角 θ</span><span id="fb-theta">--</span></div>
+            <div class="info-row"><span>行程速比系数 K</span><span id="fb-k">--</span></div>
+            <div class="info-row"><span>最小传动角 γmin</span><span id="fb-gamma-min">--</span></div>
+            <div class="info-row"><span>死点状态</span><span id="fb-deadpoint" class="status-value">--</span></div>
+            <div class="info-row"><span>速度比 iv</span><span id="fb-vel-ratio">--</span></div>
+          </div>
+        </div>
+
+        <div class="param-group control-block" data-open="true">
+          <h3>视图与分析</h3>
+          <div class="group-body toggle-list">
+            <label class="check-label">显示轨迹 <input type="checkbox" id="fb-trace" checked></label>
+            <label class="check-label">显示传动角 <input type="checkbox" id="fb-show-gamma" checked></label>
+            <label class="check-label">速度矢量 <input type="checkbox" id="fb-show-velocity"></label>
+            <label class="check-label">速度多边形 <input type="checkbox" id="fb-show-vel-polygon"></label>
+            <label class="check-label">加速度多边形 <input type="checkbox" id="fb-show-acc-polygon"></label>
+            <label class="check-label">受力分析 <input type="checkbox" id="fb-show-force"></label>
+            <label class="check-label">死点标注 <input type="checkbox" id="fb-show-deadpoint" checked></label>
+            <label class="check-label">连杆点轨迹 <input type="checkbox" id="fb-coupler-trace"></label>
+            <label class="check-label">瞬心显示 <input type="checkbox" id="fb-show-ic"></label>
+          </div>
+        </div>
+
+        <div class="param-group control-block is-collapsible">
+          <h3>扩展功能</h3>
+          <div class="group-body preset-stack">
+            <button class="preset-btn" data-fb-exam="1">题型 1：速度瞬心</button>
+            <button class="preset-btn" data-fb-exam="2">题型 2：死点分析</button>
+            <button class="preset-btn" data-fb-exam="3">题型 3：急回特性</button>
+            <button class="preset-btn" data-fb-exam="4">题型 4：传动角校核</button>
+            <button class="preset-btn" data-fb-exam="5">题型 5：综合设计</button>
+          </div>
+        </div>
+
+        <div class="param-group control-block is-collapsible">
+          <h3>死点演示</h3>
+          <div class="group-body">
+            <button id="fb-dead-demo" class="btn btn-secondary full-btn">演示死点状态</button>
+            <div class="info-row" id="fb-dead-info" style="display:none"><span>当前状态</span><span id="fb-dead-status">--</span></div>
+          </div>
+        </div>
+
+        <div class="param-group control-block is-collapsible synth-block">
+          <h3>机构综合</h3>
+          <div class="group-body param-grid">
+            <label><span class="param-name">位置 1 x</span><input type="range" id="fb-sp1x" min="-200" max="200" value="50"><span id="fb-sp1x-val">50</span><em></em></label>
+            <label><span class="param-name">位置 1 y</span><input type="range" id="fb-sp1y" min="-200" max="200" value="80"><span id="fb-sp1y-val">80</span><em></em></label>
+            <label><span class="param-name">位置 1 角度</span><input type="range" id="fb-sp1a" min="-180" max="180" value="0"><span id="fb-sp1a-val">0</span><em>°</em></label>
+            <label><span class="param-name">位置 2 x</span><input type="range" id="fb-sp2x" min="-200" max="200" value="120"><span id="fb-sp2x-val">120</span><em></em></label>
+            <label><span class="param-name">位置 2 y</span><input type="range" id="fb-sp2y" min="-200" max="200" value="100"><span id="fb-sp2y-val">100</span><em></em></label>
+            <label><span class="param-name">位置 2 角度</span><input type="range" id="fb-sp2a" min="-180" max="180" value="30"><span id="fb-sp2a-val">30</span><em>°</em></label>
+            <label><span class="param-name">位置 3 x</span><input type="range" id="fb-sp3x" min="-200" max="200" value="160"><span id="fb-sp3x-val">160</span><em></em></label>
+            <label><span class="param-name">位置 3 y</span><input type="range" id="fb-sp3y" min="-200" max="200" value="60"><span id="fb-sp3y-val">60</span><em></em></label>
+            <label><span class="param-name">位置 3 角度</span><input type="range" id="fb-sp3a" min="-180" max="180" value="60"><span id="fb-sp3a-val">60</span><em>°</em></label>
+            <label><span class="param-name">B 点局部 x</span><input type="range" id="fb-sb-locx" min="-100" max="100" value="0"><span id="fb-sb-locx-val">0</span><em></em></label>
+            <label><span class="param-name">B 点局部 y</span><input type="range" id="fb-sb-locy" min="-100" max="100" value="0"><span id="fb-sb-locy-val">0</span><em></em></label>
+            <label><span class="param-name">C 点局部 x</span><input type="range" id="fb-sc-locx" min="-100" max="100" value="80"><span id="fb-sc-locx-val">80</span><em></em></label>
+            <label><span class="param-name">C 点局部 y</span><input type="range" id="fb-sc-locy" min="-100" max="100" value="0"><span id="fb-sc-locy-val">0</span><em></em></label>
+            <div class="btn-group synth-actions">
+              <button id="fb-synth-solve" class="btn btn-primary">求解</button>
+              <button id="fb-synth-apply" class="btn btn-secondary">应用</button>
+              <button id="fb-synth-clear" class="btn btn-secondary">清除</button>
+            </div>
+            <div class="info-row"><span>求解结果</span><span id="fb-synth-info">--</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="workspace-stage" aria-label="机构仿真主区域">
+        <div class="workspace-header">
+          <div class="workspace-title">
+            <strong>机构仿真</strong>
+            <span>当前角度 θ1：<b id="fb-angle-readout">0°</b></span>
+            <span>当前驱动：<b id="fb-drive-readout">曲柄驱动</b></span>
+            <span>当前模式：<b id="fb-mode-readout">运动仿真</b></span>
+          </div>
+          <div class="workspace-actions canvas-controls">
+            <button id="fb-play" class="btn btn-primary">开始仿真</button>
+            <button id="fb-step" class="btn btn-secondary">单步演示</button>
+            <button id="fb-reset" class="btn btn-secondary">恢复初始</button>
+            <button id="fb-export" class="btn btn-secondary">导出模型</button>
+          </div>
+        </div>
+        <div class="tool-strip" aria-label="仿真工具栏">
+          <button class="active" type="button"><span>⌖</span>选择</button>
+          <button type="button"><span>◇</span>标注</button>
+          <button type="button"><span>◌</span>轨迹</button>
+          <button type="button"><span>◷</span>速度</button>
+          <button type="button"><span>⌂</span>加速度</button>
+          <button type="button"><span>╱</span>力</button>
+          <button type="button"><span>▦</span>网格</button>
+          <button type="button"><span>⚙</span>设置</button>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="fb-canvas"></canvas>
+        </div>
+        <div class="workspace-footer">
+          <span>滚轮缩放</span>
+          <span>中键拖动</span>
+          <span>拖动曲柄端点改变位置</span>
+          <button type="button">显示选项</button>
+          <button type="button">全屏</button>
+        </div>
+      </section>
+
+      <aside class="analysis-console" aria-label="结果分析面板">
+        <div class="analysis-header">
+          <h2>结果分析</h2>
+          <span class="analysis-live">实时</span>
+        </div>
+        <div class="analysis-tabs" role="tablist">
+          <button class="analysis-tab active" type="button" data-analysis-tab="curves">曲线</button>
+          <button class="analysis-tab" type="button" data-analysis-tab="data">数据</button>
+          <button class="analysis-tab" type="button" data-analysis-tab="dead">死点</button>
+          <button class="analysis-tab" type="button" data-analysis-tab="notes">说明</button>
+        </div>
+        <div class="analysis-scroll">
+          <div class="analysis-pane active" data-analysis-pane="curves">
+            <div class="chart-card">
+              <div class="chart-card__head">
+                <strong>运动分析曲线</strong>
+                <div class="chart-legend"><span class="legend-theta">角位移 θ3</span><span class="legend-gamma">角速度 ω3</span></div>
+              </div>
+              <div class="chart-canvas-wrap"><canvas id="fb-curves"></canvas></div>
+            </div>
+            <div class="analysis-section is-collapsible">
+              <h3>曲线设置</h3>
+              <div class="group-body setting-list">
+                <label class="check-label">显示角位移 <input type="checkbox" checked></label>
+                <label class="check-label">显示角速度 <input type="checkbox" checked></label>
+              </div>
+            </div>
+            <div class="analysis-section" data-open="true">
+              <h3>数据摘要</h3>
+              <div class="group-body">
+              <div class="summary-grid">
+                <div><span>最大角位移</span><strong data-mirror="fb-theta">--</strong></div>
+                <div><span>最大角速度</span><strong>--</strong></div>
+                <div><span>最小传动角</span><strong data-mirror="fb-gamma-min">--</strong></div>
+                <div><span>行程速比 K</span><strong data-mirror="fb-k">--</strong></div>
+              </div>
+              </div>
+            </div>
+            <div class="analysis-section" data-open="true">
+              <h3>曲线图例</h3>
+              <table class="legend-table"><thead><tr><th>曲线</th><th>最小值</th><th>最大值</th><th>平均值</th><th>峰峰值</th></tr></thead><tbody><tr><td>θ3</td><td>--</td><td>--</td><td>--</td><td>--</td></tr><tr><td>ω3</td><td>--</td><td>--</td><td>--</td><td>--</td></tr></tbody></table>
+            </div>
+          </div>
+          <div class="analysis-pane" data-analysis-pane="data">
+            <div class="summary-grid full">
+              <div><span>机构类型</span><strong data-mirror="fb-type">--</strong></div>
+              <div><span>当前传动角</span><strong data-mirror="fb-gamma">--</strong></div>
+              <div><span>极位夹角</span><strong data-mirror="fb-theta">--</strong></div>
+              <div><span>速度比</span><strong data-mirror="fb-vel-ratio">--</strong></div>
+            </div>
+          </div>
+          <div class="analysis-pane" data-analysis-pane="dead">
+            <div class="note-panel"><h4>死点信息</h4><p>当连杆与从动件共线时，机构可能进入死点位置，驱动力无法有效传递。</p><p>可通过死点标注与死点演示检查当前机构尺寸下的风险区间。</p></div>
+          </div>
+          <div class="analysis-pane" data-analysis-pane="notes">
+            <div class="note-panel"><h4>说明信息</h4><p>左侧参数变化会实时更新机构运动、结果速览与曲线分析。</p><p>画布支持滚轮缩放、中键拖动以及拖动曲柄端点调整当前位置。</p></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+<section class="tab-panel" id="panel-crank-slider">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="param-group">
+          <h3>机构参数</h3>
+          <div class="group-body">
+          <label>曲柄长度 r <input type="range" id="cs-r" min="20" max="100" value="50"><span id="cs-r-val">50</span></label>
+          <label>连杆长度 l <input type="range" id="cs-l" min="80" max="250" value="150"><span id="cs-l-val">150</span></label>
+          <label>偏距 e <input type="range" id="cs-e" min="0" max="60" value="0"><span id="cs-e-val">0</span></label>
+          <label>角速度 ω (rad/s) <input type="range" id="cs-omega" min="0.1" max="10" step="0.1" value="2"><span id="cs-omega-val">2.0</span></label>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>分析结果</h3>
+          <div class="group-body">
+          <div class="info-row"><span>行程 H</span><span id="cs-h">--</span></div>
+          <div class="info-row"><span>极位夹角 θ</span><span id="cs-theta">--</span></div>
+          <div class="info-row"><span>行程速比系数 K</span><span id="cs-k">--</span></div>
+          <div class="info-row"><span>最大压力角 α<sub>max</sub></span><span id="cs-alpha-max">--</span></div>
+          <div class="info-row"><span>滑块速度 v<sub>C</sub></span><span id="cs-vc">--</span></div>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>显示选项</h3>
+          <div class="group-body">
+          <label class="check-label">轨迹 <input type="checkbox" id="cs-trace" checked></label>
+          <label class="check-label">速度矢量 <input type="checkbox" id="cs-show-velocity"></label>
+          <label class="check-label">瞬心法求速度 <input type="checkbox" id="cs-show-ic"></label>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>真题演示 · 瞬心法</h3>
+          <div class="group-body">
+          <button class="preset-btn" data-cs-exam="1">对心曲柄滑块求v<sub>C</sub></button>
+          <button class="preset-btn" data-cs-exam="2">偏置曲柄滑块求v<sub>C</sub></button>
+          <button class="preset-btn" data-cs-exam="3">曲柄水平位置求v<sub>C</sub></button>
+          <button class="preset-btn" data-cs-exam="4">曲柄垂直位置求v<sub>C</sub></button>
+          </div>
+        </div>
+      </aside>
+      <div class="canvas-area">
+        <canvas id="cs-canvas"></canvas>
+        <div class="canvas-controls">
+          <button id="cs-play" class="btn btn-primary">运行</button>
+          <button id="cs-step" class="btn btn-secondary">步进</button>
+          <button id="cs-reset" class="btn btn-secondary">重置</button>
+        </div>
+      </div>
+      <div class="curves-area">
+        <canvas id="cs-curves"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="panel-cam">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="param-group">
+          <h3>凸轮参数</h3>
+          <div class="group-body">
+          <label>基圆半径 r₀ <input type="range" id="cam-r0" min="30" max="100" value="50"><span id="cam-r0-val">50</span></label>
+          <label>推程运动角 φ₁ (°) <input type="range" id="cam-phi1" min="30" max="180" value="90"><span id="cam-phi1-val">90</span></label>
+          <label>远休止角 φ₂ (°) <input type="range" id="cam-phi2" min="0" max="90" value="30"><span id="cam-phi2-val">30</span></label>
+          <label>回程运动角 φ₃ (°) <input type="range" id="cam-phi3" min="30" max="180" value="90"><span id="cam-phi3-val">90</span></label>
+          <label>行程 h <input type="range" id="cam-h" min="10" max="80" value="40"><span id="cam-h-val">40</span></label>
+          <label>偏置量 e <input type="range" id="cam-offset" min="-30" max="30" value="0"><span id="cam-offset-val">0</span></label>
+          <label>滚子半径 rᵣ <input type="range" id="cam-roller-r" min="0" max="30" value="8"><span id="cam-roller-r-val">8</span></label>
+          <label>凸轮转速 ω (rad/s) <input type="range" id="cam-omega" min="0.1" max="10" step="0.1" value="2"><span id="cam-omega-val">2.0</span></label>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>从动件运动规律</h3>
+          <div class="group-body">
+          <label>推程规律
+            <select id="cam-rise">
+              <option value="simple-harmonic">简谐运动</option>
+              <option value="cycloidal">摆线运动</option>
+              <option value="poly5">五次多项式</option>
+            </select>
+          </label>
+          <label>回程规律
+            <select id="cam-return">
+              <option value="simple-harmonic">简谐运动</option>
+              <option value="cycloidal">摆线运动</option>
+              <option value="poly5">五次多项式</option>
+            </select>
+          </label>
+          </div>
+        </div>
+        <div style="padding:2px 10px;display:flex;gap:8px;flex-wrap:wrap">
+          <label class="check-label"><input type="checkbox" id="cam-show-pressure" checked> 压力角</label>
+          <label class="check-label"><input type="checkbox" id="cam-show-compare"> v/a/j对比</label>
+        </div>
+        <div class="param-group">
+          <h3>分析结果</h3>
+          <div class="group-body">
+          <div class="info-row"><span>最大压力角 α<sub>max</sub></span><span id="cam-alpha-max">--</span></div>
+          <div class="info-row"><span>推程最大速度 v<sub>max</sub></span><span id="cam-vmax">--</span></div>
+          <div class="info-row"><span>推程最大加速度 a<sub>max</sub></span><span id="cam-amax">--</span></div>
+          <div class="info-row"><span>当前压力角 α</span><span id="cam-cur-alpha">--</span></div>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>最小基圆半径</h3>
+          <div class="group-body">
+          <label>许用压力角 [α] (°) <input type="range" id="cam-allow-alpha" min="10" max="50" value="30"><span id="cam-allow-alpha-val">30</span></label>
+          <div class="btn-group" style="margin-top:4px">
+            <button id="cam-find-minr0" class="btn btn-primary">求解</button>
+            <button id="cam-apply-minr0" class="btn btn-secondary">应用</button>
+          </div>
+          <div class="info-row" style="margin-top:4px"><span>结果</span><span id="cam-minr0-result">--</span></div>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>偏置优化</h3>
+          <div class="group-body">
+          <button id="cam-offset-analyze" class="btn btn-primary" style="width:100%;margin-bottom:4px">分析偏置影响</button>
+          <div class="info-row"><span>结果</span><span id="cam-offset-result" style="font-size:0.65rem;max-width:160px;text-align:right;word-break:break-all">--</span></div>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>滚子半径检查</h3>
+          <div class="group-body">
+          <button id="cam-roller-check" class="btn btn-primary" style="width:100%;margin-bottom:4px">检查根切/变尖</button>
+          <div class="info-row"><span>结果</span><span id="cam-roller-result" style="font-size:0.65rem;max-width:160px;text-align:right;word-break:break-all">--</span></div>
+          </div>
+        </div>
+      </aside>
+      <div class="canvas-area">
+        <canvas id="cam-canvas"></canvas>
+        <div class="canvas-controls">
+          <button id="cam-play" class="btn btn-primary">运行</button>
+          <button id="cam-step" class="btn btn-secondary">步进</button>
+          <button id="cam-reset" class="btn btn-secondary">重置</button>
+        </div>
+        <div class="canvas-exports">
+          <button id="cam-export-params" class="btn btn-secondary">模型导出</button>
+          <button id="cam-export-curves" class="btn btn-secondary">曲线导出</button>
+        </div>
+      </div>
+      <div class="curves-area">
+        <canvas id="cam-curves"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="panel-gear">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="param-group">
+          <h3>齿轮参数</h3>
+          <div class="group-body">
+          <label>模数 m <input type="range" id="gr-m" min="2" max="10" step="0.5" value="5"><span id="gr-m-val">5.0</span></label>
+          <label>齿数 z₁ <input type="range" id="gr-z1" min="10" max="40" value="20"><span id="gr-z1-val">20</span></label>
+          <label>齿数 z₂ <input type="range" id="gr-z2" min="10" max="60" value="40"><span id="gr-z2-val">40</span></label>
+          <label>压力角 α (°) <input type="range" id="gr-alpha" min="14.5" max="25" step="0.5" value="20"><span id="gr-alpha-val">20.0</span></label>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>运动参数</h3>
+          <div class="group-body">
+          <label>角速度 ω₁ (rad/s) <input type="range" id="gr-omega" min="0.1" max="10" step="0.1" value="2"><span id="gr-omega-val">2.0</span></label>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>分析结果</h3>
+          <div class="group-body">
+          <div class="info-row"><span>传动比 i</span><span id="gr-ratio">--</span></div>
+          <div class="info-row"><span>中心距 a</span><span id="gr-center">--</span></div>
+          <div class="info-row"><span>基圆半径 r<sub>b1</sub></span><span id="gr-rb1">--</span></div>
+          <div class="info-row"><span>基圆半径 r<sub>b2</sub></span><span id="gr-rb2">--</span></div>
+          <div class="info-row"><span>重合度 ε</span><span id="gr-epsilon">--</span></div>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>显示选项</h3>
+          <div class="group-body">
+          <label class="check-label"><input type="checkbox" id="gr-show-base" checked> 显示基圆</label>
+          <label class="check-label"><input type="checkbox" id="gr-show-pitch"> 显示节圆</label>
+          <label class="check-label"><input type="checkbox" id="gr-show-contact" checked> 显示接触点</label>
+          <label class="check-label"><input type="checkbox" id="gr-show-line"> 显示啮合线</label>
+          </div>
+        </div>
+      </aside>
+      <div class="canvas-area">
+        <canvas id="gr-canvas"></canvas>
+        <div class="canvas-controls">
+          <button id="gr-play" class="btn btn-primary">运行</button>
+          <button id="gr-step" class="btn btn-secondary">步进</button>
+          <button id="gr-reset" class="btn btn-secondary">重置</button>
+        </div>
+      </div>
+      <div class="curves-area">
+        <canvas id="gr-curves"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="panel-dof">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="param-group">
+          <h3>工具</h3>
+          <div class="toolbox">
+            <button class="tool-btn active" data-tool="select">选择</button>
+            <button class="tool-btn" data-tool="link">构件</button>
+            <button class="tool-btn" data-tool="revolute">转动副</button>
+            <button class="tool-btn" data-tool="prismatic">移动副</button>
+            <button class="tool-btn" data-tool="higher">高副</button>
+            <button class="tool-btn" data-tool="fixed">固定铰</button>
+            <button class="tool-btn" data-tool="compound">复合铰</button>
+            <button class="tool-btn" data-tool="local-dof">局部自由度</button>
+            <button class="tool-btn" data-tool="virtual">虚约束</button>
+            <button class="tool-btn" data-tool="delete">删除</button>
+          </div>
+        </div>
+        <div class="param-group">
+          <h3>预设机构</h3>
+          <button class="preset-btn" data-preset="fourbar">四杆机构</button>
+          <button class="preset-btn" data-preset="crank-slider">曲柄滑块</button>
+          <button class="preset-btn" data-preset="fivebar">五杆机构</button>
+          <button class="preset-btn" data-preset="sixbar">六杆机构</button>
+          <button class="preset-btn" data-preset="gear-linkage">齿轮连杆</button>
+          <button class="preset-btn" data-preset="cam-follower">凸轮从动件</button>
+        </div>
+        <div class="param-group">
+          <h3>自由度计算</h3>
+          <div class="dof-formula">F = 3n - 2P<sub>L</sub> - P<sub>H</sub> - F' + P''</div>
+          <div class="info-row"><span>活动构件数 n</span><span id="dof-n">0</span></div>
+          <div class="info-row"><span>低副数 P<sub>L</sub></span><span id="dof-pl">0</span></div>
+          <div class="info-row"><span>高副数 P<sub>H</sub></span><span id="dof-ph">0</span></div>
+          <div class="info-row"><span>局部自由度 F'</span><span id="dof-local">0</span></div>
+          <div class="info-row"><span>虚约束数 P''</span><span id="dof-virtual">0</span></div>
+          <div class="dof-result">
+            <div class="dof-value" id="dof-value">F = 0</div>
+            <div class="dof-meaning" id="dof-meaning">请添加构件</div>
+          </div>
+          <div class="dof-detail" id="dof-detail"></div>
+        </div>
+      </aside>
+      <div class="canvas-area dof-canvas-area">
+        <canvas id="dof-canvas"></canvas>
+        <div class="canvas-controls">
+          <button id="dof-clear" class="btn btn-secondary">清空</button>
+          <button id="dof-undo" class="btn btn-secondary">撤销</button>
+        </div>
+      </div>
+      <div class="curves-area dof-help">
+        <div class="help-section">
+          <h4>操作说明</h4>
+          <p><b>选择</b>：点击选中，拖拽移动节点</p>
+          <p><b>构件</b>：点击两点创建杆件</p>
+          <p><b>转动副/移动副/高副</b>：点击节点添加</p>
+          <p><b>固定铰</b>：点击空白处放置</p>
+          <p><b>删除</b>：点击元素删除</p>
+          <p>双击运动副可切换类型</p>
+          <p>双击杆件可在中间插入节点</p>
+        </div>
+        <div class="help-section">
+          <h4>公式说明</h4>
+          <p><b>F = 3n - 2P<sub>L</sub> - P<sub>H</sub> - F' + P''</b></p>
+          <p>n: 活动构件数</p>
+          <p>P<sub>L</sub>: 低副数（转动副+移动副）</p>
+          <p>P<sub>H</sub>: 高副数（齿轮/凸轮接触）</p>
+          <p>F': 局部自由度（滚子自转等）</p>
+          <p>P'': 虚约束（平行等长杆等）</p>
+          <p>F=0: 机构静定</p>
+          <p>F=1: 确定运动</p>
+          <p>F&gt;1: 多自由度</p>
+          <p>F&lt;0: 超静定/不能动</p>
+        </div>
+        <div class="help-section">
+          <h4>虚约束识别</h4>
+          <p><b style="color:#a78bfa">紫色</b>标注 = 虚约束杆件</p>
+          <p>自动识别: 平行等长杆</p>
+          <p>自动识别: 冗余机架杆</p>
+          <p><b style="color:#fb923c">橙色</b>标注 = 局部自由度</p>
+          <p>自动识别: 滚子(高副+转动副)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="panel-gear-train">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="param-group">
+          <h3>轮系类型</h3>
+          <div class="group-body btn-group gt-mode-group">
+            <button class="preset-btn active" data-gt-mode="fixed">定轴轮系</button>
+            <button class="preset-btn" data-gt-mode="planetary">行星轮系</button>
+            <button class="preset-btn" data-gt-mode="mixed">复合轮系</button>
+          </div>
+        </div>
+
+        <div class="param-group">
+          <h3>显示选项</h3>
+          <div class="group-body">
+            <label class="check-label">节圆 <input type="checkbox" id="gt-show-pitch" checked></label>
+            <label class="check-label">基圆 <input type="checkbox" id="gt-show-base" checked></label>
+            <label class="check-label">啮合线 <input type="checkbox" id="gt-show-mesh" checked></label>
+            <label class="check-label">齿形细节 <input type="checkbox" id="gt-show-teeth" checked></label>
+          </div>
+        </div>
+
+        <div class="param-group" id="gt-fixed-params">
+          <h3>定轴轮系参数</h3>
+          <div class="group-body">
+            <label>级数 <input type="range" id="gt-f-stages" min="1" max="4" step="1" value="2"><span id="gt-f-stages-val">2</span></label>
+            <label>输入角速度 ω <input type="range" id="gt-f-omega" min="0.5" max="10" step="0.5" value="3"><span id="gt-f-omega-val">3.0</span></label>
+            <label>模数 m <input type="range" id="gt-f-m" min="1" max="5" step="0.5" value="2"><span id="gt-f-m-val">2.0</span></label>
+
+            <div id="gt-f-pair1">
+              <label>齿数 z1 <input type="range" id="gt-f-z1" min="12" max="60" step="1" value="20"><span id="gt-f-z1-val">20</span></label>
+              <label>齿数 z2 <input type="range" id="gt-f-z2" min="12" max="80" step="1" value="40"><span id="gt-f-z2-val">40</span></label>
+            </div>
+            <div id="gt-f-pair2">
+              <label>齿数 z3 <input type="range" id="gt-f-z3" min="12" max="60" step="1" value="18"><span id="gt-f-z3-val">18</span></label>
+              <label>齿数 z4 <input type="range" id="gt-f-z4" min="12" max="80" step="1" value="54"><span id="gt-f-z4-val">54</span></label>
+            </div>
+            <div id="gt-f-pair3">
+              <label>齿数 z5 <input type="range" id="gt-f-z5" min="12" max="60" step="1" value="24"><span id="gt-f-z5-val">24</span></label>
+              <label>齿数 z6 <input type="range" id="gt-f-z6" min="12" max="80" step="1" value="48"><span id="gt-f-z6-val">48</span></label>
+            </div>
+            <div id="gt-f-pair4">
+              <label>齿数 z7 <input type="range" id="gt-f-z7" min="12" max="60" step="1" value="16"><span id="gt-f-z7-val">16</span></label>
+              <label>齿数 z8 <input type="range" id="gt-f-z8" min="12" max="80" step="1" value="64"><span id="gt-f-z8-val">64</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="param-group" id="gt-planetary-params" style="display:none">
+          <h3>行星轮系参数</h3>
+          <div class="group-body">
+            <label>太阳轮 zS <input type="range" id="gt-p-zs" min="12" max="40" step="1" value="18"><span id="gt-p-zs-val">18</span></label>
+            <label>行星轮 zP <input type="range" id="gt-p-zp" min="10" max="30" step="1" value="18"><span id="gt-p-zp-val">18</span></label>
+            <label>齿圈 zR <input type="range" id="gt-p-zr" min="36" max="100" step="1" value="54"><span id="gt-p-zr-val">54</span></label>
+            <label>输入角速度 ω <input type="range" id="gt-p-omega" min="0.5" max="10" step="0.5" value="3"><span id="gt-p-omega-val">3.0</span></label>
+            <label>工况类型
+              <select id="gt-p-type">
+                <option value="reducer">减速器</option>
+                <option value="differential">差速器</option>
+                <option value="multiplier">增速器</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="param-group" id="gt-mixed-params" style="display:none">
+          <h3>复合轮系参数</h3>
+          <div class="group-body">
+            <label>z1 <input type="range" id="gt-m-z1" min="12" max="40" step="1" value="20"><span id="gt-m-z1-val">20</span></label>
+            <label>z2 <input type="range" id="gt-m-z2" min="20" max="80" step="1" value="40"><span id="gt-m-z2-val">40</span></label>
+            <label>z3 <input type="range" id="gt-m-z3" min="12" max="40" step="1" value="18"><span id="gt-m-z3-val">18</span></label>
+            <label>z4 <input type="range" id="gt-m-z4" min="20" max="90" step="1" value="54"><span id="gt-m-z4-val">54</span></label>
+            <label>zS <input type="range" id="gt-m-zs" min="12" max="40" step="1" value="18"><span id="gt-m-zs-val">18</span></label>
+            <label>zP <input type="range" id="gt-m-zp" min="10" max="30" step="1" value="18"><span id="gt-m-zp-val">18</span></label>
+            <label>zR <input type="range" id="gt-m-zr" min="36" max="100" step="1" value="54"><span id="gt-m-zr-val">54</span></label>
+            <label>输入角速度 ω <input type="range" id="gt-m-omega" min="0.5" max="10" step="0.5" value="3"><span id="gt-m-omega-val">3.0</span></label>
+          </div>
+        </div>
+
+        <div class="param-group" id="gt-fixed-result">
+          <h3>定轴轮系结果</h3>
+          <div class="group-body">
+            <div class="info-row"><span>总传动比</span><span id="gt-f-total-ratio">--</span></div>
+            <div class="info-row"><span>输出角速度</span><span id="gt-f-output-speed">--</span></div>
+            <div class="info-row"><span>输出方向</span><span id="gt-f-output-dir">--</span></div>
+            <div class="info-row"><span>各轴信息</span><span id="gt-f-shaft-info" style="white-space:pre-wrap;text-align:right;max-width:160px">--</span></div>
+          </div>
+        </div>
+
+        <div class="param-group" id="gt-planetary-result" style="display:none">
+          <h3>行星轮系结果</h3>
+          <div class="group-body">
+            <div class="info-row"><span>装配校核</span><span id="gt-p-check">--</span></div>
+            <div class="info-row"><span>传动比</span><span id="gt-p-ratio">--</span></div>
+            <div class="info-row"><span>转化机构比</span><span id="gt-p-convert-ratio">--</span></div>
+            <div class="info-row"><span>输出</span><span id="gt-p-output" style="max-width:160px;text-align:right">--</span></div>
+          </div>
+        </div>
+
+        <div class="param-group" id="gt-mixed-result" style="display:none">
+          <h3>复合轮系结果</h3>
+          <div class="group-body">
+            <div class="info-row"><span>i12</span><span id="gt-m-i12">--</span></div>
+            <div class="info-row"><span>i(SR)^H</span><span id="gt-m-ish">--</span></div>
+            <div class="info-row"><span>总传动比</span><span id="gt-m-total">--</span></div>
+            <div class="info-row"><span>中间轴转速</span><span id="gt-m-shaft2">--</span></div>
+            <div class="info-row"><span>输出角速度</span><span id="gt-m-output">--</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="canvas-area">
+        <canvas id="gt-canvas"></canvas>
+        <div class="canvas-controls">
+          <button id="gt-play" class="btn btn-primary">运行</button>
+          <button id="gt-step" class="btn btn-secondary">步进</button>
+          <button id="gt-reset" class="btn btn-secondary">重置</button>
+        </div>
+        <div class="canvas-exports">
+          <button id="gt-export" class="btn btn-secondary">模型导出</button>
+        </div>
+      </div>
+
+      <div class="curves-area">
+        <canvas id="gt-curves"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="js/common.js?v=20260423-target-rebuild-4"></script>
+<script src="js/fourbar.js?v=20260423-target-rebuild-14"></script>
+<script src="js/crank-slider.js?v=20260423-target-rebuild-1"></script>
+<script src="js/cam.js?v=20260423-target-rebuild-1"></script>
+<script src="js/gear.js?v=20260416-7"></script>
+<script src="js/gear-train.js?v=20260420-gear-inline"></script>
+<script src="js/dof.js?v=20260423-target-rebuild-1"></script>
+<script src="js/main.js?v=20260423-target-rebuild-11"></script>
+</body>
+</html>

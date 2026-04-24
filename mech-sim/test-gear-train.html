@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>轮系测试</title>
+    <style>
+        body { margin: 0; background: #0f172a; }
+        #gt-canvas { border: 1px solid red; }
+        #gt-curves { border: 1px solid blue; }
+        .layout { display: flex; height: 600px; }
+        .canvas-area { flex: 1; position: relative; }
+        .curves-area { width: 300px; position: relative; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="canvas-area">
+            <canvas id="gt-canvas"></canvas>
+        </div>
+        <div class="curves-area">
+            <canvas id="gt-curves"></canvas>
+        </div>
+    </div>
+    <script src="js/common.js"></script>
+    <script src="js/gear-train.js"></script>
+    <script>
+        window.onload = function() {
+            console.log('Loading gear-train...');
+            try {
+                GearTrain.init();
+                console.log('GearTrain.init() called');
+                GearTrain.updateAnalysis();
+                console.log('GearTrain.updateAnalysis() called');
+                GearTrain.draw();
+                console.log('GearTrain.draw() called');
+                console.log('Fixed result:', GearTrain.fixedResult);
+                console.log('Planetary result:', GearTrain.planetaryResult);
+            } catch (e) {
+                console.error('Error:', e);
+            }
+        };
+    </script>
+</body>
+</html>

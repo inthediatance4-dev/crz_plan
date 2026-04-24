@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMON | 项目索引</title>
+<style>
+  :root {
+    --page-width: min(1440px, calc(100% - 180px));
+    --ink: #11151a;
+    --ink-soft: rgba(17, 21, 26, 0.68);
+    --ink-faint: rgba(17, 21, 26, 0.43);
+    --panel: rgba(248, 248, 244, 0.74);
+    --panel-strong: rgba(250, 250, 247, 0.82);
+    --line: rgba(255, 255, 255, 0.58);
+    --hairline: rgba(17, 21, 26, 0.085);
+    --shadow: 0 28px 90px rgba(18, 25, 30, 0.12);
+    --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: "Consolas", "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: var(--sans);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(246, 246, 240, 0.13)),
+      url("https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=3840&q=90") center 30% / cover fixed no-repeat;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(235, 244, 250, 0.16), rgba(255, 255, 255, 0.04) 42%, rgba(244, 239, 225, 0.12)),
+      radial-gradient(circle at 48% 24%, rgba(255, 255, 255, 0.18), transparent 34%);
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: var(--page-width);
+    margin: 0 auto;
+    padding: 22px 0 30px;
+  }
+
+  .glass-shell {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    backdrop-filter: blur(20px) saturate(112%);
+    box-shadow: var(--shadow);
+  }
+
+  .nav {
+    position: sticky;
+    top: 22px;
+    z-index: 20;
+    width: fit-content;
+    max-width: calc(100vw - 48px);
+    min-height: 48px;
+    margin: 0 auto;
+    padding: 6px 10px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: rgba(249, 251, 250, 0.72);
+    border-color: rgba(255, 255, 255, 0.58);
+    backdrop-filter: blur(18px) saturate(116%);
+    box-shadow: 0 14px 40px rgba(18, 25, 30, 0.08);
+  }
+
+  .nav a {
+    position: relative;
+    min-height: 36px;
+    padding: 0 25px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    color: rgba(17, 21, 26, 0.68);
+    font-size: 0.86rem;
+    font-weight: 620;
+    white-space: nowrap;
+    transition: color .18s ease, background .18s ease, transform .18s ease;
+  }
+
+  .nav a:hover { color: var(--ink); transform: translateY(-1px); }
+
+  .nav a.is-active {
+    color: rgba(17, 21, 26, 0.96);
+    background: rgba(255, 255, 255, 0.74);
+  }
+
+  .nav a.is-active::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(17, 21, 26, 0.88);
+    transform: translateX(-50%);
+  }
+
+  .hero { margin-top: 48px; }
+
+  .hero-shell {
+    position: relative;
+    overflow: hidden;
+    min-height: 650px;
+    border-radius: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 620px;
+    background: rgba(248, 248, 244, 0.72);
+    border-color: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(22px) saturate(116%);
+  }
+
+  .hero-shell::before,
+  .section-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.22), transparent 46%),
+      radial-gradient(circle at 42% 38%, rgba(255, 255, 255, 0.16), transparent 28%);
+  }
+
+  .hero-copy,
+  .hero-panel,
+  .section-head,
+  .project-list,
+  .upload-mini { position: relative; z-index: 1; }
+
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 98px 78px 92px 88px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    color: rgba(17, 21, 26, 0.42);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::after {
+    content: "";
+    width: 44px;
+    height: 1px;
+    background: rgba(17, 21, 26, 0.16);
+  }
+
+  .hero-title {
+    margin-top: 30px;
+    max-width: none;
+    white-space: nowrap;
+    font-family: var(--serif);
+    font-size: clamp(126px, 9vw, 168px);
+    line-height: 0.78;
+    letter-spacing: -0.085em;
+    color: rgba(14, 17, 20, 0.96);
+  }
+
+  .hero-note {
+    margin-top: 36px;
+    max-width: 28rem;
+    color: rgba(17, 21, 26, 0.72);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    font-weight: 520;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 56px;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    min-height: 48px;
+    min-width: 148px;
+    padding: 0 28px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-weight: 680;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease;
+  }
+
+  .btn-primary { background: rgba(18, 24, 30, 0.96); color: #f8fafc; }
+  .btn-ghost { background: rgba(255, 255, 255, 0.56); border-color: rgba(17, 21, 26, 0.06); color: var(--ink-soft); }
+  .btn-primary:hover, .btn-ghost:hover { transform: translateY(-1px); }
+
+  .hero-panel {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    border-left: 1px solid rgba(17, 21, 26, 0.08);
+  }
+
+  .tool-card { width: 100%; padding: 0 54px 0 50px; }
+
+  .tool-card h2 {
+    color: rgba(17, 21, 26, 0.92);
+    font-size: 1.48rem;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    font-weight: 820;
+  }
+
+  .tool-card p {
+    margin-top: 8px;
+    color: rgba(17, 21, 26, 0.54);
+    font-size: 1rem;
+    line-height: 1.48;
+  }
+
+  .tool-stack {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 128px;
+    gap: 16px;
+  }
+
+  .tool-item {
+    height: 128px;
+    min-height: 0;
+    padding: 16px 20px 18px;
+    border-radius: 18px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.58);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48);
+    transition: transform .18s ease, background .18s ease;
+  }
+
+  .tool-item:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.58); }
+
+  .tool-item span {
+    color: rgba(17, 21, 26, 0.48);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+  }
+
+  .tool-item strong {
+    color: rgba(17, 21, 26, 0.92);
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .tool-icon {
+    align-self: end;
+    justify-self: center;
+    width: 44px;
+    height: 44px;
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    font-style: normal;
+  }
+
+  .codex-mark {
+    width: 39px;
+    height: 39px;
+    border-radius: 9px;
+    background:
+      linear-gradient(90deg, transparent 0 38%, #1f8f55 39% 49%, transparent 50%),
+      linear-gradient(0deg, transparent 0 38%, #182820 39% 49%, transparent 50%),
+      radial-gradient(circle at 27% 27%, #182820 0 3px, transparent 4px),
+      radial-gradient(circle at 73% 27%, #1f8f55 0 3px, transparent 4px),
+      radial-gradient(circle at 27% 73%, #1f8f55 0 3px, transparent 4px),
+      radial-gradient(circle at 73% 73%, #182820 0 3px, transparent 4px);
+  }
+
+  .codex-mark::before,
+  .codex-mark::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 2px solid #182820;
+    border-right-color: #1f8f55;
+    border-bottom-color: #1f8f55;
+    border-radius: 6px;
+    transform: rotate(45deg);
+  }
+
+  .codex-mark::after {
+    inset: 11px;
+    border-color: #1f8f55;
+    border-right-color: #182820;
+    border-bottom-color: #182820;
+  }
+
+  .claude-mark { background: repeating-conic-gradient(from 0deg, #f26a21 0 8deg, transparent 8deg 16deg); border-radius: 50%; }
+  .claude-mark::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: rgba(248, 250, 243, 0.82); }
+  .figma-mark { width: 30px; height: 42px; background: radial-gradient(circle at 30% 16%, #f24e1e 0 7px, transparent 8px), radial-gradient(circle at 70% 16%, #ff7262 0 7px, transparent 8px), radial-gradient(circle at 30% 50%, #a259ff 0 7px, transparent 8px), radial-gradient(circle at 70% 50%, #1abcfe 0 7px, transparent 8px), radial-gradient(circle at 30% 84%, #0acf83 0 7px, transparent 8px); }
+  .cursor-mark { width: 30px; height: 30px; background: linear-gradient(135deg, #0f1217 0 50%, #cfd4d4 50% 100%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .vscode-mark::before { content: ""; width: 30px; height: 30px; background: #1f9cf0; clip-path: polygon(0 50%, 25% 25%, 74% 0, 100% 14%, 100% 86%, 74% 100%, 25% 75%); }
+  .github-mark { border-radius: 50%; background: #171717; }
+  .github-mark::before { content: ""; width: 17px; height: 13px; border-radius: 50% 50% 42% 42%; background: #f5f5f1; transform: translateY(3px); }
+  .node-mark { color: #2c9d50; font-weight: 900; border: 3px solid #2c9d50; clip-path: polygon(50% 0, 92% 24%, 92% 76%, 50% 100%, 8% 76%, 8% 24%); font-size: .8rem; }
+  .python-mark::before, .python-mark::after { content: ""; position: absolute; width: 26px; height: 16px; border-radius: 8px 8px 3px 8px; background: #3776ab; left: 3px; top: 5px; }
+  .python-mark::after { background: #ffd343; left: 5px; top: 15px; border-radius: 3px 8px 8px 8px; }
+  .edge-mark { border-radius: 50%; background: radial-gradient(circle at 68% 62%, #f4faf7 0 9px, transparent 10px), conic-gradient(from 210deg, #28c0a7, #2789e6, #31b369, #28c0a7); }
+
+  .tool-icon {
+    background: none !important;
+    border: 0 !important;
+    clip-path: none !important;
+    color: inherit;
+  }
+
+  .tool-icon::before,
+  .tool-icon::after {
+    display: none !important;
+  }
+
+  .tool-icon svg,
+  .tool-icon img {
+    width: 44px;
+    height: 44px;
+    display: block;
+  }
+
+  .tool-icon img {
+    object-fit: contain;
+  }
+
+  .section-shell {
+    position: relative;
+    overflow: hidden;
+    margin-top: 28px;
+    border-radius: 32px;
+    padding: 48px 70px 40px;
+    background: rgba(248, 248, 244, 0.74);
+    border-color: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(20px) saturate(112%);
+    box-shadow: 0 26px 82px rgba(18, 25, 30, 0.11);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+
+  .section-head h2 {
+    margin-top: 8px;
+    color: rgba(17, 21, 26, 0.94);
+    font-family: var(--serif);
+    font-size: clamp(38px, 3.2vw, 58px);
+    line-height: 1;
+    letter-spacing: -0.075em;
+  }
+
+  .section-head p {
+    color: rgba(17, 21, 26, 0.64);
+    font-size: 0.94rem;
+    font-weight: 560;
+    text-align: right;
+  }
+
+  .project-list {
+    list-style: none;
+    overflow: hidden;
+    border-top: 1px solid rgba(17, 21, 26, 0.09);
+    background: transparent;
+  }
+
+  .project-list.is-hovering .project-row { opacity: .48; }
+  .project-list.is-hovering .project-row:hover { opacity: 1; }
+
+  .project-row {
+    border-bottom: 1px solid rgba(17, 21, 26, 0.08);
+    transition: opacity .22s ease, background .22s ease;
+  }
+
+  .project-list__item {
+    display: grid;
+    grid-template-columns: 58px 156px minmax(0, 1fr) minmax(250px, auto) 54px;
+    align-items: center;
+    gap: 26px;
+    min-height: 78px;
+    padding: 12px 0;
+  }
+
+  .project-list__index {
+    color: rgba(17, 21, 26, 0.62);
+    font-family: var(--mono);
+    font-size: 0.98rem;
+    letter-spacing: 0.1em;
+  }
+
+  .project-thumb {
+    position: relative;
+    width: 156px;
+    height: 52px;
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: rgba(17, 21, 26, 0.08);
+    background-size: cover;
+    background-position: center;
+    filter: saturate(0.86) contrast(0.96) brightness(1.04);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    transition: filter .22s ease, transform .22s ease;
+  }
+
+  .project-thumb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(3, 7, 12, 0.14), transparent 40%, rgba(255, 255, 255, 0.1));
+    pointer-events: none;
+  }
+
+  .project-thumb--art { background-image: url("art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg"); background-position: center 42%; }
+  .project-thumb--robot { background-image: linear-gradient(90deg, rgba(12, 16, 22, 0.05), rgba(12, 16, 22, 0.18)), url("assets/project-thumbs/robot-control.png"); background-position: center 50%; }
+  .project-thumb--tbox { background-image: linear-gradient(90deg, rgba(6, 13, 21, 0.05), rgba(6, 13, 21, 0.16)), url("assets/project-thumbs/tbox-collision.png"); background-position: center 52%; }
+  .project-thumb--mech { background-image: linear-gradient(90deg, rgba(6, 8, 14, 0.03), rgba(6, 8, 14, 0.12)), url("assets/project-thumbs/mechanism.png"); background-position: center 48%; }
+  .project-thumb--chaos { background-image: linear-gradient(90deg, rgba(3, 5, 13, 0.04), rgba(3, 5, 13, 0.16)), url("assets/project-thumbs/double-pendulum.png"); background-position: center 50%; }
+  .project-thumb--chaos::before { content: ""; position: absolute; left: 31px; top: 12px; width: 72px; height: 20px; border: 1px solid rgba(238, 240, 235, .55); border-radius: 50%; transform: rotate(8deg); }
+
+  .project-thumb--robot .arm,
+  .project-thumb--robot .code,
+  .project-thumb--tbox .car,
+  .project-thumb--chaos .orbit,
+  .project-thumb--mech .gear,
+  .project-thumb--mech .link { display: none; }
+
+  .project-list__copy { display: grid; gap: 4px; min-width: 0; }
+
+  .project-list__title {
+    color: rgba(17, 21, 26, 0.9);
+    font-size: 1.18rem;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    font-weight: 760;
+    transition: color .22s ease, transform .22s ease;
+  }
+
+  .project-list__summary {
+    color: rgba(17, 21, 26, 0.55);
+    font-size: 0.86rem;
+    line-height: 1.36;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .project-list__meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .project-list__tag {
+    min-width: 56px;
+    padding: 5px 13px;
+    border: 1px solid rgba(17, 21, 26, 0.06);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.42);
+    color: rgba(17, 21, 26, 0.56);
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 560;
+    white-space: nowrap;
+  }
+
+  .project-list__arrow {
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid rgba(17, 21, 26, 0.1);
+    background: rgba(255, 255, 255, 0.16);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(17, 21, 26, 0.74);
+    font-size: 1rem;
+    transition: transform .22s ease, background .22s ease, border-color .22s ease;
+  }
+
+  .project-row:hover { background: rgba(255, 255, 255, 0.28); }
+  .project-row:hover .project-thumb { filter: saturate(1.02) contrast(1.02) brightness(1.03); transform: scale(1.015); }
+  .project-row:hover .project-list__title { transform: translateX(2px); color: rgba(17, 21, 26, 1); }
+  .project-row:hover .project-list__arrow { transform: translateX(2px); background: rgba(255, 255, 255, 0.34); border-color: rgba(17, 21, 26, 0.2); }
+
+  .upload-mini { display: none; }
+  .upload-form { display: grid; }
+
+  .site-footer {
+    width: var(--page-width);
+    margin: 16px auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(255, 255, 255, 0.78);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.28);
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+  }
+
+  @media (max-width: 1180px) {
+    :root { --page-width: min(100% - 42px, 1080px); }
+    .hero-shell { grid-template-columns: 1fr; }
+    .hero-panel { border-left: 0; border-top: 1px solid rgba(17, 21, 26, 0.08); padding: 42px 0 50px; }
+    .tool-card { padding: 0 72px; }
+    .project-list__item { grid-template-columns: 48px 132px minmax(0, 1fr) 46px; }
+    .project-list__meta { grid-column: 3 / 5; justify-content: flex-start; padding-top: 4px; }
+    .project-list__arrow { grid-column: 4; grid-row: 1; }
+  }
+
+  @media (max-width: 720px) {
+    :root { --page-width: min(100% - 20px, 1160px); }
+    body { background-attachment: scroll; }
+    .page { padding-top: 12px; }
+    .nav { width: 100%; justify-content: flex-start; overflow-x: auto; top: 10px; }
+    .nav a { padding: 0 16px; }
+    .hero { margin-top: 22px; }
+    .hero-shell, .section-shell { border-radius: 26px; }
+    .hero-copy { padding: 34px 22px 38px; }
+    .hero-title { white-space: normal; font-size: clamp(64px, 20vw, 96px); }
+    .hero-note { font-size: .98rem; }
+    .hero-actions { margin-top: 34px; flex-wrap: wrap; }
+    .tool-card { padding: 0 22px; }
+    .tool-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tool-item { min-height: 112px; }
+    .section-shell { padding: 30px 22px; }
+    .section-head { align-items: flex-start; flex-direction: column; }
+    .section-head p { text-align: left; }
+    .project-list__item { grid-template-columns: 42px minmax(92px, 116px) minmax(0, 1fr) 40px; gap: 12px; min-height: auto; padding: 14px 0; }
+    .project-thumb { width: 100%; height: 46px; }
+    .project-list__title { font-size: 1rem; }
+    .project-list__summary { white-space: normal; font-size: .78rem; }
+    .project-list__meta { grid-column: 3 / 5; flex-wrap: wrap; gap: 6px; }
+    .project-list__tag { min-width: auto; padding: 5px 10px; font-size: .72rem; }
+    .site-footer { width: var(--page-width); align-items: flex-start; flex-direction: column; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+  <main class="page">
+    <nav class="nav glass-shell" aria-label="主导航">
+      <a class="is-active" href="#projects">项目</a>
+      <a href="cover.html">封面号</a>
+      <a href="sketch-mentor/index.html">绘画导师</a>
+      <a href="flexible-arm/index.html">机器人控制</a>
+      <a href="tbox-collision/index.html">车辆TBOX数据碰撞检测</a>
+      <a href="double-pendulum/index.html">双摆混沌</a>
+      <a href="mech-sim/index.html">机械原理</a>
+    </nav>
+
+    <section class="hero" id="top">
+      <div class="hero-shell glass-shell">
+        <div class="hero-copy">
+          <h1 class="hero-title" aria-label="还在做。">还在做。</h1>
+          <p class="hero-note">记录一些正在做的项目。<br>它们都从一个想法开始，<br>先做成原型，再慢慢迭代成现在的样子。</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="cover.html">进入封面</a>
+            <a class="btn-ghost" href="#projects">查看项目</a>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="工具概览">
+          <div class="tool-card">
+            <h2>我的工作方式与工具</h2>
+            <p>精进工具，提升效率，专注创造。</p>
+            <div class="tool-stack">
+              <div class="tool-item"><span>01</span><i class="tool-icon codex-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 260"><path d="M239.184 106.203a64.72 64.72 0 0 0-5.576-53.103C219.452 28.459 191 15.784 163.213 21.74A65.586 65.586 0 0 0 52.096 45.22a64.72 64.72 0 0 0-43.23 31.36c-14.31 24.602-11.061 55.634 8.033 76.74a64.67 64.67 0 0 0 5.525 53.102c14.174 24.65 42.644 37.324 70.446 31.36a64.72 64.72 0 0 0 48.754 21.744c28.481.025 53.714-18.361 62.414-45.481a64.77 64.77 0 0 0 43.229-31.36c14.137-24.558 10.875-55.423-8.083-76.483m-97.56 136.338a48.4 48.4 0 0 1-31.105-11.255l1.535-.87l51.67-29.825a8.6 8.6 0 0 0 4.247-7.367v-72.85l21.845 12.636c.218.111.37.32.409.563v60.367c-.056 26.818-21.783 48.545-48.601 48.601M37.158 197.93a48.35 48.35 0 0 1-5.781-32.589l1.534.921l51.722 29.826a8.34 8.34 0 0 0 8.441 0l63.181-36.425v25.221a.87.87 0 0 1-.358.665l-52.335 30.184c-23.257 13.398-52.97 5.431-66.404-17.803M23.549 85.38a48.5 48.5 0 0 1 25.58-21.333v61.39a8.29 8.29 0 0 0 4.195 7.316l62.874 36.272l-21.845 12.636a.82.82 0 0 1-.767 0L41.353 151.53c-23.211-13.454-31.171-43.144-17.804-66.405zm179.466 41.695l-63.08-36.63L161.73 77.86a.82.82 0 0 1 .768 0l52.233 30.184a48.6 48.6 0 0 1-7.316 87.635v-61.391a8.54 8.54 0 0 0-4.4-7.213m21.742-32.69l-1.535-.922l-51.619-30.081a8.39 8.39 0 0 0-8.492 0L99.98 99.808V74.587a.72.72 0 0 1 .307-.665l52.233-30.133a48.652 48.652 0 0 1 72.236 50.391zM88.061 139.097l-21.845-12.585a.87.87 0 0 1-.41-.614V65.685a48.652 48.652 0 0 1 79.757-37.346l-1.535.87l-51.67 29.825a8.6 8.6 0 0 0-4.246 7.367zm11.868-25.58L128.067 97.3l28.188 16.218v32.434l-28.086 16.218l-28.188-16.218z"/></svg></i><strong>Codex</strong></div>
+              <div class="tool-item"><span>02</span><i class="tool-icon claude-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 257"><path fill="#d97757" d="m50.228 170.321l50.357-28.257l.843-2.463l-.843-1.361h-2.462l-8.426-.518l-28.775-.778l-24.952-1.037l-24.175-1.296l-6.092-1.297L0 125.796l.583-3.759l5.12-3.434l7.324.648l16.202 1.101l24.304 1.685l17.629 1.037l26.118 2.722h4.148l.583-1.685l-1.426-1.037l-1.101-1.037l-25.147-17.045l-27.22-18.017l-14.258-10.37l-7.713-5.25l-3.888-4.925l-1.685-10.758l7-7.713l9.397.649l2.398.648l9.527 7.323l20.35 15.75L94.817 91.9l3.889 3.24l1.555-1.102l.195-.777l-1.75-2.917l-14.453-26.118l-15.425-26.572l-6.87-11.018l-1.814-6.61c-.648-2.723-1.102-4.991-1.102-7.778l7.972-10.823L71.42 0l10.63 1.426l4.472 3.888l6.61 15.101l10.694 23.786l16.591 32.34l4.861 9.592l2.592 8.879l.973 2.722h1.685v-1.556l1.36-18.211l2.528-22.36l2.463-28.776l.843-8.1l4.018-9.722l7.971-5.25l6.222 2.981l5.12 7.324l-.713 4.73l-3.046 19.768l-5.962 30.98l-3.889 20.739h2.268l2.593-2.593l10.499-13.934l17.628-22.036l7.778-8.749l9.073-9.657l5.833-4.601h11.018l8.1 12.055l-3.628 12.443l-11.342 14.388l-9.398 12.184l-13.48 18.147l-8.426 14.518l.778 1.166l2.01-.194l30.46-6.481l16.462-2.982l19.637-3.37l8.88 4.148l.971 4.213l-3.5 8.62l-20.998 5.184l-24.628 4.926l-36.682 8.685l-.454.324l.519.648l16.526 1.555l7.065.389h17.304l32.21 2.398l8.426 5.574l5.055 6.805l-.843 5.184l-12.962 6.611l-17.498-4.148l-40.83-9.721l-14-3.5h-1.944v1.167l11.666 11.406l21.387 19.314l26.767 24.887l1.36 6.157l-3.434 4.86l-3.63-.518l-23.526-17.693l-9.073-7.972l-20.545-17.304h-1.36v1.814l4.73 6.935l25.017 37.59l1.296 11.536l-1.814 3.76l-6.481 2.268l-7.13-1.297l-14.647-20.544l-15.1-23.138l-12.185-20.739l-1.49.843l-7.194 77.448l-3.37 3.953l-7.778 2.981l-6.48-4.925l-3.436-7.972l3.435-15.749l4.148-20.544l3.37-16.333l3.046-20.285l1.815-6.74l-.13-.454l-1.49.194l-15.295 20.999l-23.267 31.433l-18.406 19.702l-4.407 1.75l-7.648-3.954l.713-7.064l4.277-6.286l25.47-32.405l15.36-20.092l9.917-11.6l-.065-1.686h-.583L44.07 198.125l-12.055 1.555l-5.185-4.86l.648-7.972l2.463-2.593l20.35-13.999z"/></svg></i><strong>Claude</strong></div>
+              <div class="tool-item"><span>03</span><i class="tool-icon figma-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 384"><path fill="#0acf83" d="M64 384c35.328 0 64-28.672 64-64v-64H64c-35.328 0-64 28.672-64 64s28.672 64 64 64"/><path fill="#a259ff" d="M0 192c0-35.328 28.672-64 64-64h64v128H64c-35.328 0-64-28.672-64-64"/><path fill="#f24e1e" d="M0 64C0 28.672 28.672 0 64 0h64v128H64C28.672 128 0 99.328 0 64"/><path fill="#ff7262" d="M128 0h64c35.328 0 64 28.672 64 64s-28.672 64-64 64h-64z"/><path fill="#1abcfe" d="M256 192c0 35.328-28.672 64-64 64s-64-28.672-64-64s28.672-64 64-64s64 28.672 64 64"/></svg></i><strong>Figma</strong></div>
+              <div class="tool-item"><span>04</span><i class="tool-icon cursor-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M11.503.131L1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23"/></svg></i><strong>Cursor</strong></div>
+              <div class="tool-item"><span>05</span><i class="tool-icon vscode-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 254"><defs><linearGradient id="SVG6Q5wMbNQ" x1="50%" x2="50%" y1="0%" y2="100%"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient><path id="SVGWhZ12djk" d="M180.828 252.605a15.87 15.87 0 0 0 12.65-.486l52.501-25.262a15.94 15.94 0 0 0 9.025-14.364V41.197a15.94 15.94 0 0 0-9.025-14.363l-52.5-25.263a15.88 15.88 0 0 0-18.115 3.084L74.857 96.35l-43.78-33.232a10.614 10.614 0 0 0-13.56.603L3.476 76.494c-4.63 4.211-4.635 11.495-.012 15.713l37.967 34.638l-37.967 34.637c-4.623 4.219-4.618 11.502.012 15.714l14.041 12.772a10.614 10.614 0 0 0 13.56.604l43.78-33.233l100.507 91.695a15.85 15.85 0 0 0 5.464 3.571m10.464-183.649l-76.262 57.889l76.262 57.888z"/></defs><mask id="SVGSAQ58H2f" fill="#fff"><use href="#SVGWhZ12djk"/></mask><path fill="#0065a9" d="M246.135 26.873L193.593 1.575a15.885 15.885 0 0 0-18.123 3.08L3.466 161.482c-4.626 4.219-4.62 11.502.012 15.714l14.05 12.772a10.625 10.625 0 0 0 13.569.604L238.229 33.436c6.949-5.271 16.93-.315 16.93 8.407v-.61a15.94 15.94 0 0 0-9.024-14.36" mask="url(#SVGSAQ58H2f)"/><path fill="#007acc" d="m246.135 226.816l-52.542 25.298a15.89 15.89 0 0 1-18.123-3.08L3.466 92.207c-4.626-4.218-4.62-11.502.012-15.713l14.05-12.773a10.625 10.625 0 0 1 13.569-.603l207.132 157.135c6.949 5.271 16.93.315 16.93-8.408v.611a15.94 15.94 0 0 1-9.024 14.36" mask="url(#SVGSAQ58H2f)"/><path fill="#1f9cf0" d="M193.428 252.134a15.89 15.89 0 0 1-18.125-3.083c5.881 5.88 15.938 1.715 15.938-6.603V11.273c0-8.318-10.057-12.483-15.938-6.602a15.89 15.89 0 0 1 18.125-3.084l52.533 25.263a15.94 15.94 0 0 1 9.03 14.363V212.51c0 6.125-3.51 11.709-9.03 14.363z" mask="url(#SVGSAQ58H2f)"/><path fill="url(#SVG6Q5wMbNQ)" fill-opacity=".25" d="M180.828 252.605a15.87 15.87 0 0 0 12.65-.486l52.5-25.263a15.94 15.94 0 0 0 9.026-14.363V41.197a15.94 15.94 0 0 0-9.025-14.363L193.477 1.57a15.88 15.88 0 0 0-18.114 3.084L74.857 96.35l-43.78-33.232a10.614 10.614 0 0 0-13.56.603L3.476 76.494c-4.63 4.211-4.635 11.495-.012 15.713l37.967 34.638l-37.967 34.637c-4.623 4.219-4.618 11.502.012 15.714l14.041 12.772a10.614 10.614 0 0 0 13.56.604l43.78-33.233l100.506 91.695a15.9 15.9 0 0 0 5.465 3.571m10.464-183.65l-76.262 57.89l76.262 57.888z" mask="url(#SVGSAQ58H2f)"/></svg></i><strong>VS Code</strong></div>
+              <div class="tool-item"><span>06</span><i class="tool-icon github-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 250"><path fill="#161614" d="M128.001 0C57.317 0 0 57.307 0 128.001c0 56.554 36.676 104.535 87.535 121.46c6.397 1.185 8.746-2.777 8.746-6.158c0-3.052-.12-13.135-.174-23.83c-35.61 7.742-43.124-15.103-43.124-15.103c-5.823-14.795-14.213-18.73-14.213-18.73c-11.613-7.944.876-7.78.876-7.78c12.853.902 19.621 13.19 19.621 13.19c11.417 19.568 29.945 13.911 37.249 10.64c1.149-8.272 4.466-13.92 8.127-17.116c-28.431-3.236-58.318-14.212-58.318-63.258c0-13.975 5-25.394 13.188-34.358c-1.329-3.224-5.71-16.242 1.24-33.874c0 0 10.749-3.44 35.21 13.121c10.21-2.836 21.16-4.258 32.038-4.307c10.878.049 21.837 1.47 32.066 4.307c24.431-16.56 35.165-13.12 35.165-13.12c6.967 17.63 2.584 30.65 1.255 33.873c8.207 8.964 13.173 20.383 13.173 34.358c0 49.163-29.944 59.988-58.447 63.157c4.591 3.972 8.682 11.762 8.682 23.704c0 17.126-.148 30.91-.148 35.126c0 3.407 2.304 7.398 8.792 6.14C219.37 232.5 256 184.537 256 128.002C256 57.307 198.691 0 128.001 0m-80.06 182.34c-.282.636-1.283.827-2.194.39c-.929-.417-1.45-1.284-1.15-1.922c.276-.655 1.279-.838 2.205-.399c.93.418 1.46 1.293 1.139 1.931m6.296 5.618c-.61.566-1.804.303-2.614-.591c-.837-.892-.994-2.086-.375-2.66c.63-.566 1.787-.301 2.626.591c.838.903 1 2.088.363 2.66m4.32 7.188c-.785.545-2.067.034-2.86-1.104c-.784-1.138-.784-2.503.017-3.05c.795-.547 2.058-.055 2.861 1.075c.782 1.157.782 2.522-.019 3.08m7.304 8.325c-.701.774-2.196.566-3.29-.49c-1.119-1.032-1.43-2.496-.726-3.27c.71-.776 2.213-.558 3.315.49c1.11 1.03 1.45 2.505.701 3.27m9.442 2.81c-.31 1.003-1.75 1.459-3.199 1.033c-1.448-.439-2.395-1.613-2.103-2.626c.301-1.01 1.747-1.484 3.207-1.028c1.446.436 2.396 1.602 2.095 2.622m10.744 1.193c.036 1.055-1.193 1.93-2.715 1.95c-1.53.034-2.769-.82-2.786-1.86c0-1.065 1.202-1.932 2.733-1.958c1.522-.03 2.768.818 2.768 1.868m10.555-.405c.182 1.03-.875 2.088-2.387 2.37c-1.485.271-2.861-.365-3.05-1.386c-.184-1.056.893-2.114 2.376-2.387c1.514-.263 2.868.356 3.061 1.403"/></svg></i><strong>GitHub</strong></div>
+              <div class="tool-item"><span>07</span><i class="tool-icon node-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 289"><path fill="#539e43" d="M128 288.464c-3.975 0-7.685-1.06-11.13-2.915l-35.247-20.936c-5.3-2.915-2.65-3.975-1.06-4.505c7.155-2.385 8.48-2.915 15.9-7.156c.796-.53 1.856-.265 2.65.265l27.032 16.166c1.06.53 2.385.53 3.18 0l105.74-61.217c1.06-.53 1.59-1.59 1.59-2.915V83.08c0-1.325-.53-2.385-1.59-2.915l-105.74-60.953c-1.06-.53-2.385-.53-3.18 0L20.405 80.166c-1.06.53-1.59 1.855-1.59 2.915v122.17c0 1.06.53 2.385 1.59 2.915l28.887 16.695c15.636 7.95 25.44-1.325 25.44-10.6V93.68c0-1.59 1.326-3.18 3.181-3.18h13.516c1.59 0 3.18 1.325 3.18 3.18v120.58c0 20.936-11.396 33.126-31.272 33.126c-6.095 0-10.865 0-24.38-6.625l-27.827-15.9C4.24 220.885 0 213.465 0 205.515V83.346C0 75.396 4.24 67.976 11.13 64L116.87 2.783c6.625-3.71 15.635-3.71 22.26 0L244.87 64C251.76 67.975 256 75.395 256 83.346v122.17c0 7.95-4.24 15.37-11.13 19.345L139.13 286.08c-3.445 1.59-7.42 2.385-11.13 2.385m32.596-84.009c-46.377 0-55.917-21.2-55.917-39.221c0-1.59 1.325-3.18 3.18-3.18h13.78c1.59 0 2.916 1.06 2.916 2.65c2.12 14.045 8.215 20.936 36.306 20.936c22.261 0 31.802-5.035 31.802-16.96c0-6.891-2.65-11.926-37.367-15.372c-28.886-2.915-46.907-9.275-46.907-32.33c0-21.467 18.02-34.187 48.232-34.187c33.921 0 50.617 11.66 52.737 37.101q0 1.193-.795 2.385c-.53.53-1.325 1.06-2.12 1.06h-13.78c-1.326 0-2.65-1.06-2.916-2.385c-3.18-14.575-11.395-19.345-33.126-19.345c-24.38 0-27.296 8.48-27.296 14.84c0 7.686 3.445 10.07 36.306 14.31c32.597 4.24 47.967 10.336 47.967 33.127c-.265 23.321-19.345 36.571-53.002 36.571"/></svg></i><strong>Node.js</strong></div>
+              <div class="tool-item"><span>08</span><i class="tool-icon python-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 255"><defs><linearGradient id="SVGg39WleeP" x1="12.959%" x2="79.639%" y1="12.039%" y2="78.201%"><stop offset="0%" stop-color="#387eb8"/><stop offset="100%" stop-color="#366994"/></linearGradient><linearGradient id="SVGlXoRkc4T" x1="19.128%" x2="90.742%" y1="20.579%" y2="88.429%"><stop offset="0%" stop-color="#ffe052"/><stop offset="100%" stop-color="#ffc331"/></linearGradient></defs><path fill="url(#SVGg39WleeP)" d="M126.916.072c-64.832 0-60.784 28.115-60.784 28.115l.072 29.128h61.868v8.745H41.631S.145 61.355.145 126.77c0 65.417 36.21 63.097 36.21 63.097h21.61v-30.356s-1.165-36.21 35.632-36.21h61.362s34.475.557 34.475-33.319V33.97S194.67.072 126.916.072M92.802 19.66a11.12 11.12 0 0 1 11.13 11.13a11.12 11.12 0 0 1-11.13 11.13a11.12 11.12 0 0 1-11.13-11.13a11.12 11.12 0 0 1 11.13-11.13"/><path fill="url(#SVGlXoRkc4T)" d="M128.757 254.126c64.832 0 60.784-28.115 60.784-28.115l-.072-29.127H127.6v-8.745h86.441s41.486 4.705 41.486-60.712c0-65.416-36.21-63.096-36.21-63.096h-21.61v30.355s1.165 36.21-35.632 36.21h-61.362s-34.475-.557-34.475 33.32v56.013s-5.235 33.897 62.518 33.897m34.114-19.586a11.12 11.12 0 0 1-11.13-11.13a11.12 11.12 0 0 1 11.13-11.131a11.12 11.12 0 0 1 11.13 11.13a11.12 11.12 0 0 1-11.13 11.13"/></svg></i><strong>Python</strong></div>
+              <div class="tool-item"><span>09</span><i class="tool-icon edge-mark" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><radialGradient id="SVGHFrboeCQ" cx="161.83" cy="788.401" r="95.38" gradientTransform="matrix(.9999 0 0 .9498 -4.622 -570.387)" gradientUnits="userSpaceOnUse"><stop offset=".72" stop-opacity="0"/><stop offset=".95" stop-opacity=".53"/><stop offset="1"/></radialGradient><radialGradient id="SVGVG94vbPK" cx="-773.636" cy="746.715" r="143.24" gradientTransform="matrix(.15 -.9898 .8 .12 -410.718 -656.341)" gradientUnits="userSpaceOnUse"><stop offset=".76" stop-opacity="0"/><stop offset=".95" stop-opacity=".5"/><stop offset="1"/></radialGradient><radialGradient id="SVGw2d8JdCl" cx="230.593" cy="-106.038" r="202.43" gradientTransform="matrix(-.04 .9998 -2.1299 -.07998 -190.775 -191.635)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#35c1f1"/><stop offset=".11" stop-color="#34c1ed"/><stop offset=".23" stop-color="#2fc2df"/><stop offset=".31" stop-color="#2bc3d2"/><stop offset=".67" stop-color="#36c752"/></radialGradient><radialGradient id="SVGIqWItcPR" cx="536.357" cy="-117.703" r="97.34" gradientTransform="matrix(.28 .9598 -.78 .23 -1.928 -410.318)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#66eb6e"/><stop offset="1" stop-color="#66eb6e" stop-opacity="0"/></radialGradient><linearGradient id="SVGktZSUcGK" x1="63.334" x2="241.617" y1="757.83" y2="757.83" gradientTransform="translate(-4.63 -580.81)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0c59a4"/><stop offset="1" stop-color="#114a8b"/></linearGradient><linearGradient id="SVGaPqZBebW" x1="157.401" x2="46.028" y1="680.556" y2="801.868" gradientTransform="translate(-4.63 -580.81)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b9de2"/><stop offset=".16" stop-color="#1595df"/><stop offset=".67" stop-color="#0680d7"/><stop offset="1" stop-color="#0078d4"/></linearGradient></defs><path fill="url(#SVGktZSUcGK)" d="M231 190.5c-3.4 1.8-6.9 3.4-10.5 4.7c-11.5 4.3-23.6 6.5-35.9 6.5c-47.3 0-88.5-32.5-88.5-74.3c.1-11.4 6.4-21.9 16.4-27.3c-42.8 1.8-53.8 46.4-53.8 72.5c0 73.9 68.1 81.4 82.8 81.4c7.9 0 19.8-2.3 27-4.6l1.3-.4c27.6-9.5 51-28.1 66.6-52.8c1.2-1.9.6-4.3-1.2-5.5c-1.3-.8-2.9-.9-4.2-.2"/><path fill="url(#SVGHFrboeCQ)" d="M231 190.5c-3.4 1.8-6.9 3.4-10.5 4.7c-11.5 4.3-23.6 6.5-35.9 6.5c-47.3 0-88.5-32.5-88.5-74.3c.1-11.4 6.4-21.9 16.4-27.3c-42.8 1.8-53.8 46.4-53.8 72.5c0 73.9 68.1 81.4 82.8 81.4c7.9 0 19.8-2.3 27-4.6l1.3-.4c27.6-9.5 51-28.1 66.6-52.8c1.2-1.9.6-4.3-1.2-5.5c-1.3-.8-2.9-.9-4.2-.2" opacity=".35"/><path fill="url(#SVGaPqZBebW)" d="M105.7 241.4c-8.9-5.5-16.6-12.8-22.7-21.3c-26.3-36-18.4-86.5 17.6-112.8c3.8-2.7 7.7-5.2 11.9-7.2c3.1-1.5 8.4-4.1 15.5-4c10.1.1 19.6 4.9 25.7 13c4 5.4 6.3 11.9 6.4 18.7c0-.2 24.5-79.6-80-79.6c-43.9 0-80 41.7-80 78.2c-.2 19.3 4 38.5 12.1 56c27.6 58.8 94.8 87.6 156.4 67.1c-21.1 6.6-44.1 3.7-62.9-8.1"/><path fill="url(#SVGVG94vbPK)" d="M105.7 241.4c-8.9-5.5-16.6-12.8-22.7-21.3c-26.3-36-18.4-86.5 17.6-112.8c3.8-2.7 7.7-5.2 11.9-7.2c3.1-1.5 8.4-4.1 15.5-4c10.1.1 19.6 4.9 25.7 13c4 5.4 6.3 11.9 6.4 18.7c0-.2 24.5-79.6-80-79.6c-43.9 0-80 41.7-80 78.2c-.2 19.3 4 38.5 12.1 56c27.6 58.8 94.8 87.6 156.4 67.1c-21.1 6.6-44.1 3.7-62.9-8.1" opacity=".41"/><path fill="url(#SVGw2d8JdCl)" d="M152.3 148.9c-.8 1-3.3 2.5-3.3 5.7c0 2.6 1.7 5.1 4.7 7.2c14.4 10 41.5 8.7 41.6 8.7c10.7 0 21.1-2.9 30.3-8.3c18.8-11 30.4-31.1 30.4-52.9c.3-22.4-8-37.3-11.3-43.9C223.5 23.9 177.7 0 128 0C58 0 1 56.2 0 126.2c.5-36.5 36.8-66 80-66c3.5 0 23.5.3 42 10.1c16.3 8.6 24.9 18.9 30.8 29.2c6.2 10.7 7.3 24.1 7.3 29.5c0 5.3-2.7 13.3-7.8 19.9"/><path fill="url(#SVGIqWItcPR)" d="M152.3 148.9c-.8 1-3.3 2.5-3.3 5.7c0 2.6 1.7 5.1 4.7 7.2c14.4 10 41.5 8.7 41.6 8.7c10.7 0 21.1-2.9 30.3-8.3c18.8-11 30.4-31.1 30.4-52.9c.3-22.4-8-37.3-11.3-43.9C223.5 23.9 177.7 0 128 0C58 0 1 56.2 0 126.2c.5-36.5 36.8-66 80-66c3.5 0 23.5.3 42 10.1c16.3 8.6 24.9 18.9 30.8 29.2c6.2 10.7 7.3 24.1 7.3 29.5c0 5.3-2.7 13.3-7.8 19.9"/></svg></i><strong>Edge DevTools</strong></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section-shell glass-shell" id="projects">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Projects</span>
+          <h2>项目</h2>
+        </div>
+        <p>五个方向，持续迭代。</p>
+      </div>
+
+      <ul class="project-list">
+        <li class="project-row">
+          <a class="project-list__item" href="sketch-mentor/index.html">
+            <span class="project-list__index">01</span>
+            <span class="project-thumb project-thumb--art" aria-hidden="true"></span>
+            <div class="project-list__copy"><h3 class="project-list__title">绘画导师</h3><p class="project-list__summary">面向绘画创作的作品点评、建议生成与风格特征分析</p></div>
+            <div class="project-list__meta"><span class="project-list__tag">创意</span><span class="project-list__tag">AI</span><span class="project-list__tag">交互</span></div>
+            <span class="project-list__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li class="project-row">
+          <a class="project-list__item" href="flexible-arm/index.html">
+            <span class="project-list__index">02</span>
+            <span class="project-thumb project-thumb--robot" aria-hidden="true"><span class="arm"></span><span class="code"></span></span>
+            <div class="project-list__copy"><h3 class="project-list__title">机器人控制</h3><p class="project-list__summary">面向机械臂任务执行的模拟编程训练、自然语言任务拆解与控制演示</p></div>
+            <div class="project-list__meta"><span class="project-list__tag">控制</span><span class="project-list__tag">机器人</span><span class="project-list__tag">编程</span></div>
+            <span class="project-list__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li class="project-row">
+          <a class="project-list__item" href="tbox-collision/index.html">
+            <span class="project-list__index">03</span>
+            <span class="project-thumb project-thumb--tbox" aria-hidden="true"><span class="car"></span></span>
+            <div class="project-list__copy"><h3 class="project-list__title">车辆TBOX数据碰撞检测</h3><p class="project-list__summary">基于车载日志的异常碰撞识别与结果输出</p></div>
+            <div class="project-list__meta"><span class="project-list__tag">数据</span><span class="project-list__tag">检测</span><span class="project-list__tag">车辆</span></div>
+            <span class="project-list__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li class="project-row">
+          <a class="project-list__item" href="double-pendulum/index.html">
+            <span class="project-list__index">04</span>
+            <span class="project-thumb project-thumb--chaos" aria-hidden="true"><span class="orbit"></span></span>
+            <div class="project-list__copy"><h3 class="project-list__title">双摆混沌</h3><p class="project-list__summary">双摆系统仿真、轨迹可视化与混沌现象展示</p></div>
+            <div class="project-list__meta"><span class="project-list__tag">物理</span><span class="project-list__tag">仿真</span><span class="project-list__tag">可视化</span></div>
+            <span class="project-list__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li class="project-row">
+          <a class="project-list__item" href="mech-sim/index.html">
+            <span class="project-list__index">05</span>
+            <span class="project-thumb project-thumb--mech" aria-hidden="true"><span class="gear"></span><span class="link"></span></span>
+            <div class="project-list__copy"><h3 class="project-list__title">机械原理</h3><p class="project-list__summary">基础机构运动演示、参数调节与机构分析</p></div>
+            <div class="project-list__meta"><span class="project-list__tag">机械</span><span class="project-list__tag">结构</span><span class="project-list__tag">分析</span></div>
+            <span class="project-list__arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="upload-mini" id="upload">
+        <div class="upload-mini__head">
+          <div>
+            <span class="eyebrow">Upload</span>
+            <h3>基础上传演示</h3>
+            <p>首批支持 TXT、PDF、PNG、JPG、WEBP、GIF、ZIP。页面把文件交给当前 Node 服务，再由服务端传到 OSS。</p>
+          </div>
+          <div class="upload-actions">
+            <button class="btn-primary" type="submit" form="upload-form">上传到 OSS</button>
+            <button class="btn-ghost" type="button" id="upload-reset">清空结果</button>
+          </div>
+        </div>
+        <form class="upload-form" id="upload-form">
+          <div class="upload-field">
+            <label for="upload-file">选择一个文件</label>
+            <input id="upload-file" name="file" type="file" required>
+          </div>
+        </form>
+        <p class="upload-status" id="upload-status" aria-live="polite">还没有上传文件。</p>
+        <div class="upload-result" id="upload-result"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer" aria-label="页脚">
+      <p>© 2024 还在做。 All rights reserved.</p>
+      <p>持续创作，持续迭代。</p>
+    </footer>
+  </main>
+
+  <script>
+    const projectList = document.querySelector('.project-list');
+    if (projectList) {
+      projectList.addEventListener('mouseenter', () => projectList.classList.add('is-hovering'));
+      projectList.addEventListener('mouseleave', () => projectList.classList.remove('is-hovering'));
+    }
+
+    const uploadForm = document.getElementById('upload-form');
+    const uploadFileInput = document.getElementById('upload-file');
+    const uploadStatus = document.getElementById('upload-status');
+    const uploadResult = document.getElementById('upload-result');
+    const uploadReset = document.getElementById('upload-reset');
+
+    if (uploadForm && uploadFileInput && uploadStatus && uploadResult && uploadReset) {
+      uploadReset.addEventListener('click', () => {
+        uploadForm.reset();
+        uploadStatus.textContent = '还没有上传文件。';
+        uploadResult.innerHTML = '';
+      });
+
+      uploadForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const file = uploadFileInput.files && uploadFileInput.files[0];
+        if (!file) {
+          uploadStatus.textContent = '请先选择一个文件。';
+          uploadResult.innerHTML = '';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        uploadStatus.textContent = `正在上传 ${file.name} ...`;
+        uploadResult.innerHTML = '';
+
+        try {
+          const response = await fetch('/api/upload', { method: 'POST', body: formData });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || '上传失败。');
+          uploadStatus.textContent = '上传成功，OSS 已返回对象信息。';
+          uploadResult.innerHTML = `
+            <strong>文件名：</strong> ${data.fileName}<br>
+            <strong>对象键：</strong><code>${data.objectKey}</code>
+            <strong>临时访问地址：</strong><code>${data.url}</code>
+          `;
+        } catch (error) {
+          uploadStatus.textContent = error.message || '上传失败，请稍后再试。';
+          uploadResult.innerHTML = '';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

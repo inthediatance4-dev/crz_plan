@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMON · 封面</title>
+<link rel="preload" as="image" href="art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg">
+<style>
+  :root {
+    --text: #f5f7fb;
+    --text-soft: rgba(245, 247, 251, 0.82);
+    --line: rgba(255, 255, 255, 0.22);
+    --panel: rgba(8, 14, 24, 0.26);
+    --shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --serif: "Times New Roman", "Georgia", "Source Han Serif SC", serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      #0a1019 url("art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg")
+      center / cover no-repeat;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .cover-shell {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+    background: #0a1019;
+  }
+
+  .scene-track {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transform: scale(1.012);
+    will-change: opacity, transform;
+    transition: opacity 1.8s ease, transform 7s ease;
+  }
+
+  .scene.active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .scene-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(8, 10, 18, 0.2) 0%, rgba(8, 10, 18, 0.48) 100%),
+      radial-gradient(circle at center, rgba(255, 255, 255, 0.04), transparent 38%),
+      linear-gradient(180deg, rgba(10, 16, 25, 0.12), rgba(10, 16, 25, 0.42));
+  }
+
+  .frame {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    padding: 18px;
+    display: flex;
+  }
+
+  .cover-card {
+    position: relative;
+    flex: 1;
+    min-height: calc(100vh - 36px);
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .cover-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at center, rgba(255, 255, 255, 0.08), transparent 18%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+    pointer-events: none;
+  }
+
+  .top-link,
+  .chip {
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(9, 15, 24, 0.28);
+    backdrop-filter: blur(14px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(245, 247, 251, 0.92);
+    transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .top-link {
+    position: absolute;
+    top: 28px;
+    left: 28px;
+    z-index: 3;
+  }
+
+  .top-link:hover,
+  .chip:hover {
+    transform: translateY(-1px);
+    background: rgba(10, 18, 29, 0.36);
+    border-color: rgba(255, 255, 255, 0.32);
+  }
+
+  .content {
+    position: relative;
+    z-index: 2;
+    min-height: calc(100vh - 36px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 88px 24px 56px;
+    text-align: center;
+  }
+
+  .content-inner {
+    width: min(560px, 100%);
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+  }
+
+  .name {
+    font-family: var(--serif);
+    font-size: clamp(30px, 5vw, 44px);
+    letter-spacing: 0.04em;
+    text-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+
+  .subtitle {
+    font-family: "Consolas", "JetBrains Mono", monospace;
+    font-size: 0.95rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(245, 247, 251, 0.86);
+  }
+
+  .intro {
+    max-width: 32rem;
+    color: var(--text-soft);
+    line-height: 1.9;
+    font-size: 0.95rem;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 720px) {
+    .frame {
+      padding: 10px;
+    }
+
+    .cover-card,
+    .content {
+      min-height: calc(100vh - 20px);
+    }
+
+    .top-link {
+      top: 18px;
+      left: 18px;
+    }
+
+    .content {
+      padding: 92px 18px 72px;
+    }
+
+    .actions {
+      width: 100%;
+    }
+
+    .chip {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="cover-shell">
+    <div class="scene-track" id="scene-track"></div>
+    <div class="scene-overlay"></div>
+
+    <div class="frame">
+      <div class="cover-card">
+        <a class="top-link" href="index.html">返回主页</a>
+
+        <div class="content">
+          <div class="content-inner">
+            <h1 class="name">AMON</h1>
+            <p class="intro">把还在生长中的页面放进同一个入口，让灵感、界面和逻辑慢慢连接起来。</p>
+            <div class="actions">
+              <a class="chip" href="index.html">进入主页</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const scenes = [
+      "art_pic/0fa7a2b28c857f40d5e2093792d3120d.jpg",
+      "art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg",
+      "art_pic/487c17a12c55760c1e84e76a950f46e3.jpg",
+      "art_pic/c3789084962c3c548272d815655ea641.jpg",
+      "art_pic/cec474cc96ee4bcd5b5200ac64d4d489.jpg",
+      "art_pic/f32d662382a8a76968848cc1508b7281.jpg"
+    ];
+
+    const track = document.getElementById("scene-track");
+    let current = Math.floor(Math.random() * scenes.length);
+
+    const sceneElements = scenes.map((url, index) => {
+      const scene = document.createElement("div");
+      scene.className = "scene" + (index === current ? " active" : "");
+      scene.style.backgroundImage = `url("${url}")`;
+      track.appendChild(scene);
+
+      return scene;
+    });
+
+    scenes
+      .filter((_, index) => index !== current)
+      .slice(0, 4)
+      .forEach((url) => {
+      const img = new Image();
+      img.src = url;
+    });
+
+    window.setInterval(() => {
+      sceneElements[current].classList.remove("active");
+      current = (current + 1) % sceneElements.length;
+      sceneElements[current].classList.add("active");
+    }, 6800);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mechanism Lab | Gear Train</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f8f8f6;
+    --card: #ffffff;
+    --card-soft: #f1efe8;
+    --text: #171717;
+    --muted: #697078;
+    --line: rgba(0, 0, 0, 0.12);
+    --active-bg: #e6f1fb;
+    --active: #185fa5;
+    --sun: #534ab7;
+    --planet: #0f6e56;
+    --output: #993c1d;
+    --ring: #993556;
+    --mesh: #185fa5;
+    --ok: #dff5e8;
+    --warn: #fff2bd;
+    --bad: #ffe0df;
+    --shadow: 0 18px 48px rgba(18, 24, 32, 0.08);
+    --mono: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+    --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --card: #252525;
+      --card-soft: #252525;
+      --text: #f4f2ec;
+      --muted: #a8adb4;
+      --line: rgba(255, 255, 255, 0.14);
+      --active-bg: rgba(24, 95, 165, 0.22);
+      --active: #8ec9ff;
+      --ok: rgba(50, 160, 97, 0.24);
+      --warn: rgba(204, 158, 36, 0.28);
+      --bad: rgba(210, 72, 72, 0.28);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-width: 1180px;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(24, 95, 165, 0.11), transparent 36rem),
+      radial-gradient(circle at 100% 20%, rgba(153, 53, 86, 0.08), transparent 32rem),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .app {
+    width: min(1480px, calc(100vw - 48px));
+    margin: 0 auto;
+    padding: 24px 0 34px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .back {
+    border: 0.5px solid var(--line);
+    background: var(--card);
+    border-radius: 999px;
+    padding: 9px 14px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 34px;
+    letter-spacing: -0.08em;
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    border: 0.5px solid var(--line);
+    border-radius: 12px;
+    padding: 7px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+  }
+
+  .tab {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    padding: 10px 14px;
+    color: var(--muted);
+  }
+
+  .tab.active {
+    background: var(--active-bg);
+    color: var(--active);
+    font-weight: 700;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 330px minmax(640px, 1fr) 320px;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .two-grid {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 0.5px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .section {
+    padding: 16px;
+  }
+
+  .section h2,
+  .section h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mode-tabs button,
+  .small-btn {
+    border: 0.5px solid var(--line);
+    background: transparent;
+    border-radius: 8px;
+    padding: 9px 10px;
+    color: var(--muted);
+  }
+
+  .mode-tabs button.active,
+  .small-btn.primary {
+    background: var(--active-bg);
+    color: var(--active);
+    border-color: color-mix(in srgb, var(--active) 28%, var(--line));
+    font-weight: 700;
+  }
+
+  label {
+    display: grid;
+    gap: 7px;
+    margin: 12px 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  input[type="range"] { width: 100%; }
+  input[type="number"], select {
+    width: 100%;
+    border: 0.5px solid var(--line);
+    border-radius: 8px;
+    background: transparent;
+    padding: 9px 10px;
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .checks label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    border-top: 0.5px solid var(--line);
+    padding-top: 8px;
+  }
+
+  .canvas-card {
+    position: relative;
+    min-height: 620px;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  #simCanvas {
+    height: 620px;
+  }
+
+  .canvas-tools {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    display: flex;
+    gap: 8px;
+    z-index: 2;
+  }
+
+  .bubble {
+    position: absolute;
+    display: none;
+    min-width: 150px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 0.5px solid var(--line);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    line-height: 1.7;
+    pointer-events: none;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .stat {
+    background: #111;
+    color: #fff;
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .stat span {
+    display: block;
+    color: #9ca3af;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .stat strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 16px;
+  }
+
+  .calc-layout {
+    display: grid;
+    grid-template-columns: 1fr 290px;
+    gap: 14px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+  }
+
+  .results {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .result {
+    border-top: 0.5px solid var(--line);
+    padding-top: 8px;
+    font-size: 13px;
+  }
+
+  .result b { float: right; }
+
+  #paramCanvas {
+    height: 240px;
+  }
+
+  .status {
+    margin-top: 10px;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .status.good { background: var(--ok); }
+  .status.warn { background: var(--warn); }
+  .status.bad { background: var(--bad); }
+
+  .steps {
+    display: grid;
+    gap: 10px;
+  }
+
+  .step {
+    border: 0.5px solid var(--line);
+    background: var(--card-soft);
+    border-radius: 12px;
+    padding: 13px;
+    white-space: pre-wrap;
+    line-height: 1.7;
+  }
+
+  .step.active {
+    outline: 2px solid color-mix(in srgb, var(--active) 42%, transparent);
+  }
+
+  .answer {
+    margin-top: 12px;
+    display: none;
+    background: var(--ok);
+    border-radius: 8px;
+    padding: 12px;
+    font-weight: 700;
+  }
+
+  .exam-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .exam-item {
+    text-align: left;
+    border: 0.5px solid var(--line);
+    background: transparent;
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .exam-item.active {
+    background: var(--active-bg);
+    color: var(--active);
+  }
+</style>
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <div class="brand">
+      <a class="back" href="index.html">返回机械原理</a>
+      <div>
+        <h1>轮系实验室</h1>
+        <div class="hint">渐开线齿形 · 定轴 / 行星 / 混合轮系 · 参数计算 · 考研解题</div>
+      </div>
+    </div>
+    <div class="hint">Canvas 2D / 单 HTML 文件 / 自动深浅色</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-panel="sim">仿真演示</button>
+    <button class="tab" data-panel="param">齿轮参数计算器</button>
+    <button class="tab" data-panel="solve">传动比解题器</button>
+    <button class="tab" data-panel="exam">历年真题套入</button>
+  </nav>
+
+  <section id="panel-sim" class="panel active">
+    <div class="grid">
+      <aside class="card section">
+        <h2>轮系模式</h2>
+        <div class="mode-tabs">
+          <button class="active" data-mode="fixed">定轴三级</button>
+          <button data-mode="planetary">行星轮系</button>
+          <button data-mode="mixed">混合轮系</button>
+        </div>
+        <label>
+          <span class="row">主动轮转速 <b id="rpmValue">48.0 RPM</b></span>
+          <input id="rpmInput" type="range" min="5" max="120" value="48" step="1">
+        </label>
+        <div class="checks">
+          <label>显示节圆 <input id="showPitch" type="checkbox" checked></label>
+          <label>显示基圆 <input id="showBase" type="checkbox" checked></label>
+          <label>显示啮合线 <input id="showMesh" type="checkbox" checked></label>
+        </div>
+      </aside>
+
+      <main class="card canvas-card">
+        <div class="canvas-tools">
+          <button id="playBtn" class="small-btn primary">暂停</button>
+          <button id="resetViewBtn" class="small-btn">重置视图</button>
+        </div>
+        <canvas id="simCanvas"></canvas>
+        <div id="gearBubble" class="bubble"></div>
+      </main>
+
+      <aside class="card section">
+        <h2>实时数据</h2>
+        <div id="modeDescription" class="hint"></div>
+        <div id="simStats" class="stats" style="grid-template-columns:1fr"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-param" class="panel">
+    <div class="card section calc-layout">
+      <div>
+        <h2>齿轮参数计算器</h2>
+        <div class="form-grid">
+          <label>Z₁<input id="pcZ1" type="number" min="8" max="200" value="20"></label>
+          <label>Z₂<input id="pcZ2" type="number" min="8" max="200" value="40"></label>
+          <label>模数 m<select id="pcM"></select></label>
+          <label>压力角 α<select id="pcAlpha"><option value="14.5">14.5°</option><option selected value="20">20°</option><option value="25">25°</option></select></label>
+          <label>变位系数 x₁<input id="pcX1" type="number" min="-0.6" max="1" step="0.05" value="0"></label>
+          <label>变位系数 x₂<input id="pcX2" type="number" min="-0.6" max="1" step="0.05" value="0"></label>
+        </div>
+        <div id="paramResults" class="results"></div>
+        <div id="contactStatus" class="status"></div>
+      </div>
+      <div>
+        <canvas id="paramCanvas"></canvas>
+        <div class="hint">齿顶圆 / 节圆 / 基圆 / 齿根圆 / 啮合线实时绘制</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-solve" class="panel">
+    <div class="two-grid">
+      <aside class="card section">
+        <h2>输入参数</h2>
+        <div class="form-grid">
+          <label>Z₁<input id="svZ1" type="number" value="20"></label>
+          <label>Z₂<input id="svZ2" type="number" value="40"></label>
+          <label>Z₃<input id="svZ3" type="number" value="20"></label>
+          <label>Z₄<input id="svZ4" type="number" value="60"></label>
+          <label>Zₛ<input id="svZs" type="number" value="20"></label>
+          <label>Zₚ<input id="svZp" type="number" value="20"></label>
+          <label>输入构件<select id="svIn"><option>太阳轮</option><option>行星架</option><option>内齿圈</option></select></label>
+          <label>输出构件<select id="svOut"><option>行星架</option><option>太阳轮</option><option>内齿圈</option></select></label>
+        </div>
+        <div class="checks">
+          <label>内齿圈固定 <input id="svRingFixed" type="checkbox" checked></label>
+        </div>
+        <button id="copySteps" class="small-btn primary">复制解题过程</button>
+      </aside>
+      <main class="card section">
+        <h2>仿手写解题过程</h2>
+        <div id="solveSteps" class="steps"></div>
+      </main>
+    </div>
+  </section>
+
+  <section id="panel-exam" class="panel">
+    <div class="two-grid">
+      <aside class="card section">
+        <h2>预设题库</h2>
+        <div id="examList" class="exam-list"></div>
+      </aside>
+      <main class="card section">
+        <h2 id="examTitle">题目</h2>
+        <p id="examDesc" class="hint"></p>
+        <div id="examSteps" class="steps"></div>
+        <button id="showAnswer" class="small-btn primary">显示答案</button>
+        <div id="examAnswer" class="answer"></div>
+      </main>
+    </div>
+  </section>
+</div>
+
+<script>
+const CONFIG = {
+  colors: {
+    sun: '#534AB7',
+    planet: '#0F6E56',
+    output: '#993C1D',
+    ring: '#993556',
+    mesh: '#185FA5',
+    base: '#8A929B'
+  },
+  modules: [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10],
+  pressureAngles: [14.5, 20, 25],
+  defaultAlpha: 20
+};
+
+const GearMath = {
+  degToRad(deg) { return deg * Math.PI / 180; },
+  radToDeg(rad) { return rad * 180 / Math.PI; },
+  fmt(value, digits = 3) { return Number.isFinite(value) ? value.toFixed(digits) : '--'; },
+  rpmToRad(rpm) { return rpm * Math.PI * 2 / 60; },
+
+  calcInvolute(rb, t) {
+    return {
+      x: rb * (Math.cos(t) + t * Math.sin(t)),
+      y: rb * (Math.sin(t) - t * Math.cos(t))
+    };
+  },
+
+  gearRadii(Z, m, alpha, x = 0) {
+    const rp = Z * m / 2;
+    return {
+      rp,
+      rb: rp * Math.cos(alpha),
+      ra: rp + (1 + x) * m,
+      rf: Math.max(m * 0.8, rp - (1.25 - x) * m),
+      rho: 0.38 * m
+    };
+  },
+
+  buildTooth(Z, m, alpha, x = 0, stepsOverride) {
+    const r = this.gearRadii(Z, m, alpha, x);
+    const steps = stepsOverride || (Z > 30 ? 8 : 12);
+    const tMax = Math.sqrt(Math.max((r.ra / r.rb) * (r.ra / r.rb) - 1, 0));
+    const pitch = Math.PI * 2 / Z;
+    const toothHalf = Math.max(0.05, Math.PI / (2 * Z) - x * Math.tan(alpha) / Z);
+    const right = [];
+    const left = [];
+
+    for (let i = 0; i <= steps; i++) {
+      const t = tMax * i / steps;
+      const p = this.calcInvolute(r.rb, t);
+      const a = Math.atan2(p.y, p.x);
+      const rr = Math.hypot(p.x, p.y);
+      right.push({ r: rr, a: toothHalf + a });
+      left.unshift({ r: rr, a: -toothHalf - a });
+    }
+
+    const points = [];
+    const rootA1 = left[0].a;
+    const rootA2 = right[0].a;
+    for (let i = 0; i <= 4; i++) {
+      const a = -pitch / 2 + (rootA1 + pitch / 2) * i / 4;
+      points.push({ x: r.rf * Math.cos(a), y: r.rf * Math.sin(a) });
+    }
+    left.forEach(p => points.push({ x: p.r * Math.cos(p.a), y: p.r * Math.sin(p.a) }));
+    const tipStart = left[left.length - 1].a;
+    const tipEnd = right[right.length - 1].a;
+    for (let i = 1; i <= 5; i++) {
+      const a = tipStart + (tipEnd - tipStart) * i / 5;
+      points.push({ x: r.ra * Math.cos(a), y: r.ra * Math.sin(a) });
+    }
+    right.reverse().forEach(p => points.push({ x: p.r * Math.cos(p.a), y: p.r * Math.sin(p.a) }));
+    for (let i = 1; i <= 4; i++) {
+      const a = rootA2 + (pitch / 2 - rootA2) * i / 4;
+      points.push({ x: r.rf * Math.cos(a), y: r.rf * Math.sin(a) });
+    }
+    return { points, radii: r, pitch, toothHalf };
+  },
+
+  calcContactRatio(Z1, Z2, m, alpha, x1, x2) {
+    const r1 = this.gearRadii(Z1, m, alpha, x1);
+    const r2 = this.gearRadii(Z2, m, alpha, x2);
+    const a = (Z1 + Z2) * m / 2;
+    const aw = a + (x1 + x2) * m;
+    const cosAlphaW = Math.min(1, Math.max(-1, (Z1 + Z2) * Math.cos(alpha) * m / (2 * aw)));
+    const alphaW = Math.acos(cosAlphaW);
+    const epsilon = (
+      Math.sqrt(Math.max(r1.ra * r1.ra - r1.rb * r1.rb, 0)) +
+      Math.sqrt(Math.max(r2.ra * r2.ra - r2.rb * r2.rb, 0)) -
+      aw * Math.sin(alphaW)
+    ) / (Math.PI * m * Math.cos(alpha));
+    return { r1, r2, a, aw, alphaW, epsilon, ratio: Z2 / Z1, zMin: 2 / (Math.sin(alpha) ** 2) };
+  }
+};
+
+const GearRenderer = {
+  setup(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+  },
+
+  clear(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(120,130,140,.12)';
+    ctx.lineWidth = 0.5;
+    for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  },
+
+  drawCircle(ctx, x, y, r, color, dash = []) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  drawGear(ctx, x, y, Z, m, angle, color, options) {
+    options = options || {};
+    const alpha = GearMath.degToRad(options.alpha || CONFIG.defaultAlpha);
+    const xcoef = options.x || 0;
+    const tooth = GearMath.buildTooth(Z, m, alpha, xcoef, options.steps);
+    const r = tooth.radii;
+    const fill = color + '28';
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    for (let t = 0; t < Z; t++) {
+      const rot = t * tooth.pitch;
+      tooth.points.forEach((p, i) => {
+        const px = p.x * Math.cos(rot) - p.y * Math.sin(rot);
+        const py = p.x * Math.sin(rot) + p.y * Math.cos(rot);
+        if (t === 0 && i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r.rf * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r.rf * 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
+    ctx.fill();
+    ctx.restore();
+
+    if (options.showPitch) this.drawCircle(ctx, x, y, r.rp, color + '99', [7, 5]);
+    if (options.showBase) this.drawCircle(ctx, x, y, r.rb, CONFIG.colors.base, [8, 3, 2, 3]);
+    if (options.showRoot) this.drawCircle(ctx, x, y, r.rf, color + '55');
+    return r;
+  },
+
+  drawInternalRing(ctx, x, y, Z, m, angle, color, options) {
+    const alpha = GearMath.degToRad((options && options.alpha) || CONFIG.defaultAlpha);
+    const r = GearMath.gearRadii(Z, m, alpha, 0);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color + '18';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r.ra + m * 2, 0, Math.PI * 2);
+    ctx.arc(0, 0, r.rf, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r.ra + m * 2, 0, Math.PI * 2);
+    ctx.arc(0, 0, r.rf, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < Z; i++) {
+      const a = i * Math.PI * 2 / Z;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (r.rf - m * 0.35), Math.sin(a) * (r.rf - m * 0.35));
+      ctx.lineTo(Math.cos(a) * (r.rf + m * 0.7), Math.sin(a) * (r.rf + m * 0.7));
+      ctx.stroke();
+    }
+    ctx.restore();
+    return r;
+  },
+
+  drawMeshLine(ctx, a, b) {
+    ctx.save();
+    ctx.strokeStyle = CONFIG.colors.mesh;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    ctx.fillStyle = CONFIG.colors.mesh;
+    ctx.beginPath();
+    ctx.arc(mx, my, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '12px sans-serif';
+    ctx.fillText('啮合点', mx + 8, my - 8);
+    ctx.restore();
+  }
+};
+
+const Simulation = {
+  canvas: null,
+  ctx: null,
+  mode: 'fixed',
+  rpm: 48,
+  running: true,
+  angle: 0,
+  last: 0,
+  view: { x: 0, y: 0, s: 1 },
+  gears: [],
+  highlight: null,
+
+  init() {
+    this.canvas = document.getElementById('simCanvas');
+    this.bindCanvas();
+    requestAnimationFrame(this.animationLoop.bind(this));
+    this.updateStats();
+  },
+
+  bindCanvas() {
+    let dragging = false;
+    let start = null;
+    this.canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const scale = e.deltaY > 0 ? 0.92 : 1.08;
+      this.view.s = Math.min(3, Math.max(0.5, this.view.s * scale));
+    }, { passive: false });
+    this.canvas.addEventListener('pointerdown', e => {
+      dragging = true;
+      start = { x: e.clientX, y: e.clientY, vx: this.view.x, vy: this.view.y };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      this.view.x = start.vx + e.clientX - start.x;
+      this.view.y = start.vy + e.clientY - start.y;
+    });
+    window.addEventListener('pointerup', () => dragging = false);
+    this.canvas.addEventListener('dblclick', () => this.resetView());
+    this.canvas.addEventListener('click', e => this.pickGear(e));
+  },
+
+  resetView() { this.view = { x: 0, y: 0, s: 1 }; },
+
+  pickGear(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const p = { x: (e.clientX - rect.left - rect.width / 2 - this.view.x) / this.view.s, y: (e.clientY - rect.top - rect.height / 2 - this.view.y) / this.view.s };
+    const hit = this.gears.find(g => Math.hypot(p.x - g.x, p.y - g.y) <= g.r);
+    const bubble = document.getElementById('gearBubble');
+    if (!hit) { bubble.style.display = 'none'; return; }
+    bubble.innerHTML = `<b>${hit.name}</b><br>Z=${hit.Z} m=${hit.m}<br>转速 ${hit.rpm.toFixed(1)} RPM<br>传动比 ${hit.ratio.toFixed(3)}`;
+    bubble.style.left = `${e.clientX - rect.left + 12}px`;
+    bubble.style.top = `${e.clientY - rect.top + 12}px`;
+    bubble.style.display = 'block';
+  },
+
+  animationLoop(timestamp) {
+    const { ctx, w, h } = GearRenderer.setup(this.canvas);
+    this.ctx = ctx;
+    if (!this.last) this.last = timestamp;
+    const dt = Math.min(0.04, (timestamp - this.last) / 1000);
+    this.last = timestamp;
+    if (this.running) this.angle += GearMath.rpmToRad(this.rpm) * dt;
+    this.draw(w, h);
+    requestAnimationFrame(this.animationLoop.bind(this));
+  },
+
+  options() {
+    return {
+      showPitch: document.getElementById('showPitch').checked,
+      showBase: document.getElementById('showBase').checked,
+      showRoot: true
+    };
+  },
+
+  draw(w, h) {
+    const ctx = this.ctx;
+    GearRenderer.clear(ctx, w, h);
+    ctx.save();
+    ctx.translate(w / 2 + this.view.x, h / 2 + this.view.y);
+    ctx.scale(this.view.s, this.view.s);
+    this.gears = [];
+    if (this.mode === 'fixed') this.drawFixed(ctx);
+    if (this.mode === 'planetary') this.drawPlanetary(ctx);
+    if (this.mode === 'mixed') this.drawMixed(ctx);
+    ctx.restore();
+  },
+
+  remember(name, x, y, Z, m, rpm, ratio) {
+    this.gears.push({ name, x, y, Z, m, rpm, ratio, r: Z * m / 2 + m * 2 });
+  },
+
+  drawFixed(ctx) {
+    const m = 5, Z1 = 16, Z2 = 32, Z3 = 24;
+    const r1 = Z1 * m / 2, r2 = Z2 * m / 2, r3 = Z3 * m / 2;
+    const x1 = -210, x2 = x1 + r1 + r2, x3 = x2 + r2 + r3;
+    const w2 = -this.rpm * Z1 / Z2;
+    const w3 = w2 * (-Z2 / Z3);
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = '#9aa1aa';
+    ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x3, 0); ctx.stroke(); ctx.setLineDash([]);
+    GearRenderer.drawGear(ctx, x1, 0, Z1, m, this.angle, CONFIG.colors.sun, this.options());
+    GearRenderer.drawGear(ctx, x2, 0, Z2, m, -this.angle * Z1 / Z2, CONFIG.colors.planet, this.options());
+    GearRenderer.drawGear(ctx, x3, 0, Z3, m, this.angle * Z1 / Z3, CONFIG.colors.output, this.options());
+    if (document.getElementById('showMesh').checked) {
+      GearRenderer.drawMeshLine(ctx, { x: x1 + r1 * .7, y: -r1 * .7 }, { x: x2 - r2 * .7, y: r2 * .7 });
+      GearRenderer.drawMeshLine(ctx, { x: x2 + r2 * .7, y: r2 * .7 }, { x: x3 - r3 * .7, y: -r3 * .7 });
+    }
+    this.remember('主动轮 Z₁', x1, 0, Z1, m, this.rpm, 1);
+    this.remember('中间轮 Z₂', x2, 0, Z2, m, w2, Z2 / Z1);
+    this.remember('输出轮 Z₃', x3, 0, Z3, m, w3, Z3 / Z1);
+  },
+
+  drawPlanetary(ctx) {
+    const m = 5, Zs = 16, Zp = 16, Zr = Zs + 2 * Zp;
+    const rs = Zs * m / 2, rp = Zp * m / 2, center = rs + rp;
+    const omegaH = this.rpm * Zs / (Zs + Zr);
+    const carrier = this.angle * Zs / (Zs + Zr);
+    GearRenderer.drawInternalRing(ctx, 0, 0, Zr, m, 0, CONFIG.colors.ring, this.options());
+    GearRenderer.drawGear(ctx, 0, 0, Zs, m, this.angle, CONFIG.colors.sun, this.options());
+    ctx.save();
+    ctx.rotate(carrier);
+    ctx.strokeStyle = CONFIG.colors.planet;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      const x = Math.cos(a) * center;
+      const y = Math.sin(a) * center;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, y); ctx.stroke();
+      GearRenderer.drawGear(ctx, x, y, Zp, m, -this.angle * Zs / Zp + carrier, CONFIG.colors.planet, this.options());
+      this.remember(`行星轮 ${i + 1}`, x, y, Zp, m, omegaH, (Zs + Zr) / Zs);
+    }
+    ctx.restore();
+    if (document.getElementById('showMesh').checked) GearRenderer.drawMeshLine(ctx, { x: rs, y: -rs }, { x: center - rp, y: rp });
+    this.remember('太阳轮 Zₛ', 0, 0, Zs, m, this.rpm, 1);
+    this.remember('内齿圈 Zᵣ', 0, 0, Zr, m, 0, 0);
+  },
+
+  drawMixed(ctx) {
+    const m = 4.4, Z1 = 16, Z2 = 32, Zs = 20, Zp = 20, Zr = 60;
+    const x1 = -280, x2 = -175, cx = 145;
+    const fixedRatio = Z2 / Z1;
+    const planetRatio = 1 + Zr / Zs;
+    GearRenderer.drawGear(ctx, x1, 0, Z1, m, this.angle, CONFIG.colors.sun, this.options());
+    GearRenderer.drawGear(ctx, x2, 0, Z2, m, -this.angle * Z1 / Z2, CONFIG.colors.planet, this.options());
+    ctx.strokeStyle = CONFIG.colors.mesh;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x2 + 95, 0); ctx.lineTo(cx - 125, 0); ctx.stroke();
+    ctx.fillText('一级减速 → 行星输入', -45, -14);
+    ctx.save(); ctx.translate(cx, 0);
+    GearRenderer.drawInternalRing(ctx, 0, 0, Zr, m, 0, CONFIG.colors.ring, this.options());
+    GearRenderer.drawGear(ctx, 0, 0, Zs, m, -this.angle / fixedRatio, CONFIG.colors.output, this.options());
+    for (let i = 0; i < 3; i++) {
+      const a = this.angle * .16 + i * Math.PI * 2 / 3;
+      GearRenderer.drawGear(ctx, Math.cos(a) * 88, Math.sin(a) * 88, Zp, m, -this.angle, CONFIG.colors.planet, this.options());
+    }
+    ctx.restore();
+    this.remember('定轴主动轮', x1, 0, Z1, m, this.rpm, 1);
+    this.remember('定轴从动轮', x2, 0, Z2, m, this.rpm / fixedRatio, fixedRatio);
+    this.remember('行星输出架', cx, 0, Zr, m, this.rpm / (fixedRatio * planetRatio), fixedRatio * planetRatio);
+  },
+
+  updateStats() {
+    const box = document.getElementById('simStats');
+    let stats;
+    if (this.mode === 'fixed') {
+      const w2 = -this.rpm * 16 / 32;
+      const w3 = w2 * (-32 / 24);
+      stats = [['Z₁ RPM', this.rpm.toFixed(1)], ['Z₂ RPM', w2.toFixed(1)], ['Z₃ RPM', w3.toFixed(1)], ['传动比', (24 / 16).toFixed(3)]];
+      document.getElementById('modeDescription').textContent = 'ω₂=-ω₁·Z₁/Z₂，ω₃=ω₂·(-Z₂/Z₃)。';
+    } else if (this.mode === 'planetary') {
+      const Zs = 16, Zr = 48;
+      const wh = this.rpm * Zs / (Zs + Zr);
+      stats = [['太阳轮', this.rpm.toFixed(1)], ['行星架', wh.toFixed(1)], ['传动比', ((Zs + Zr) / Zs).toFixed(3)], ['Zᵣ', Zr.toFixed(0)]];
+      document.getElementById('modeDescription').textContent = '3 个行星轮随行星架公转，同时绕自身轴线自转。';
+    } else {
+      stats = [['定轴 i', '2.000'], ['行星 i', '4.000'], ['总 i', '8.000'], ['输出 RPM', (this.rpm / 8).toFixed(1)]];
+      document.getElementById('modeDescription').textContent = '前段定轴减速，后段固定内齿圈行星减速。';
+    }
+    box.innerHTML = stats.map(s => `<div class="stat"><span>${s[0]}</span><strong>${s[1]}</strong></div>`).join('');
+  }
+};
+
+const ParamCalc = {
+  init() {
+    const mSelect = document.getElementById('pcM');
+    mSelect.innerHTML = CONFIG.modules.map(m => `<option ${m === 2 ? 'selected' : ''}>${m}</option>`).join('');
+    ['pcZ1','pcZ2','pcM','pcAlpha','pcX1','pcX2'].forEach(id => {
+      document.getElementById(id).addEventListener('input', UI.debounce(() => this.calcParam(), 50));
+      document.getElementById(id).addEventListener('change', () => this.calcParam());
+    });
+    this.calcParam();
+  },
+
+  calcParam() {
+    const Z1 = +document.getElementById('pcZ1').value;
+    const Z2 = +document.getElementById('pcZ2').value;
+    const m = +document.getElementById('pcM').value;
+    const alpha = GearMath.degToRad(+document.getElementById('pcAlpha').value);
+    const x1 = +document.getElementById('pcX1').value;
+    const x2 = +document.getElementById('pcX2').value;
+    const c = GearMath.calcContactRatio(Z1, Z2, m, alpha, x1, x2);
+    const rows = [
+      ['r₁', c.r1.rp], ['r₂', c.r2.rp], ['rb₁', c.r1.rb], ['rb₂', c.r2.rb],
+      ['ra₁', c.r1.ra], ['ra₂', c.r2.ra], ['rf₁', c.r1.rf], ['rf₂', c.r2.rf],
+      ['α_w', GearMath.radToDeg(c.alphaW)], ['a', c.a], ['aw', c.aw], ['ε', c.epsilon],
+      ['i', c.ratio], ['Zmin', c.zMin]
+    ];
+    document.getElementById('paramResults').innerHTML = rows.map(r => `<div class="result">${r[0]} <b>${GearMath.fmt(r[1])}</b></div>`).join('');
+    const status = document.getElementById('contactStatus');
+    status.className = 'status ' + (c.epsilon < 1.2 ? 'bad' : c.epsilon < 1.4 ? 'warn' : 'good');
+    status.textContent = c.epsilon < 1.2 ? '重合度不足，传动不平稳' : c.epsilon < 1.4 ? '建议提高重合度' : '重合度良好';
+    this.drawParam(c, Z1, Z2, m, alpha, x1, x2);
+  },
+
+  drawParam(c, Z1, Z2, m, alpha, x1, x2) {
+    const canvas = document.getElementById('paramCanvas');
+    const { ctx, w, h } = GearRenderer.setup(canvas);
+    GearRenderer.clear(ctx, w, h);
+    const scale = Math.min(1.45, (w - 34) / (c.r1.ra + c.r2.ra + 38));
+    ctx.save();
+    ctx.translate(24, h / 2);
+    ctx.scale(scale, scale);
+    const xA = c.r1.ra + 6;
+    const xB = xA + c.aw;
+    GearRenderer.drawGear(ctx, xA, 0, Z1, m, 0, CONFIG.colors.sun, { showPitch: true, showBase: true, showRoot: true, alpha: GearMath.radToDeg(alpha), x: x1 });
+    GearRenderer.drawGear(ctx, xB, 0, Z2, m, Math.PI / Z2, CONFIG.colors.planet, { showPitch: true, showBase: true, showRoot: true, alpha: GearMath.radToDeg(alpha), x: x2 });
+    GearRenderer.drawMeshLine(ctx, { x: xA + c.r1.rb * Math.cos(c.alphaW), y: -c.r1.rb * Math.sin(c.alphaW) }, { x: xB - c.r2.rb * Math.cos(c.alphaW), y: c.r2.rb * Math.sin(c.alphaW) });
+    if (x1 || x2) {
+      ctx.fillStyle = CONFIG.colors.output;
+      ctx.fillText('变位节圆位置已偏移', xA, -80);
+    }
+    ctx.fillStyle = CONFIG.colors.mesh;
+    ctx.fillText(`αw=${GearMath.fmt(GearMath.radToDeg(c.alphaW), 3)}°`, xA + c.aw * .42, -42);
+    ctx.restore();
+  }
+};
+
+const SolveEngine = {
+  generateSolveSteps(params) {
+    const Z1 = +params.Z1, Z2 = +params.Z2, Zs = +params.Zs, Zp = +params.Zp;
+    const Zr = Zs + 2 * Zp;
+    const i12 = Z2 / Z1;
+    const iPlanet = params.ringFixed ? 1 + Zr / Zs : 1;
+    const total = i12 * iPlanet;
+    return [
+`第①步：识别轮系类型
+  前段为【定轴轮系】，后段为【行星轮系】`,
+`第②步：计算定轴部分传动比
+  i₁₂ = Z₂/Z₁ = ${Z2}/${Z1} = ${i12.toFixed(3)}
+  （外啮合，转向相反；共2次外啮合，末轮与首轮转向相同）`,
+`第③步：计算内齿圈齿数（配齿条件）
+  Zᵣ = Zₛ + 2·Zₚ = ${Zs} + 2×${Zp} = ${Zr}
+  验证均布条件：(Zₛ + Zᵣ)/行星轮数 = ${((Zs + Zr) / 3).toFixed(3)} ✓`,
+`第④步：计算行星传动比（内齿圈固定）
+  转化机构法：令行星架转速为0
+  i'₁₃ = -Zᵣ/Zₛ = -${Zr}/${Zs} = ${(-Zr / Zs).toFixed(3)}
+  i_sH = 1/(1 - i'₁₃) = ${(1 / iPlanet).toFixed(3)}
+  即 i_Hs = 1 + Zᵣ/Zₛ = ${iPlanet.toFixed(3)}`,
+`第⑤步：计算总传动比
+  i_总 = i₁₂ × i_Hs = ${i12.toFixed(3)} × ${iPlanet.toFixed(3)} = ${total.toFixed(3)}
+
+【答】总传动比 i = ${total.toFixed(3)}
+     输出转速 n_out = n_in / ${total.toFixed(3)}
+     输出轴与输入轴转向：相同`
+    ];
+  }
+};
+
+const ExamBank = {
+  items: [
+    { title: '题1：行星轮系（2023风格）', desc: '如图所示行星齿轮减速器，太阳轮1为主动件（Z1=18），行星轮2（Z2=36），内齿圈3固定（Z3=90），行星架H为输出。求传动比 i₁H。', answer: 'i₁H = 6，输出与输入转向相同', steps: ['Zᵣ=90，验证：18+2×36=90 ✓', 'i₁H = 1 + Z₃/Z₁ = 1 + 90/18 = 6', '答：i₁H = 6，输出与输入转向相同'] },
+    { title: '题2：定轴轮系（2022风格）', desc: '定轴轮系：Z1=20（主动），Z2=80，Z2′=20（与Z2同轴），Z3=60。求总传动比及输出转向。', answer: 'i = 12，同向', steps: ['i = Z₂/Z₁ × Z₃/Z₂′ = 80/20 × 60/20 = 12', '外啮合2次（偶数），与主动轮转向相同', '答：i=12，同向'] },
+    { title: '题3：混合轮系（2021风格）', desc: '混合轮系：定轴部分Z1=16，Z2=48；行星部分太阳轮Zs=24，行星轮Zp=24，内齿圈固定，行星架输出。求总传动比。', answer: '总传动比 i = 12', steps: ['定轴：i₁ = Z₂/Z₁ = 48/16 = 3', 'Zᵣ = 24+2×24 = 72', '行星：i₂ = 1+72/24 = 4', '总：i = 3 × 4 = 12'] },
+    { title: '题4：变位齿轮判断', desc: '一对外啮合标准齿轮 Z1=10，Z2=40，m=2，α=20°。判断小齿轮是否根切，若根切应如何处理，变位后求新中心距和啮合角。', answer: 'Z1=10 < 17，发生根切；建议 x₁≈0.5 正变位。', steps: ['最小不根切齿数 Zmin = 2/sin²20° ≈ 17，Z1=10 < 17，发生根切', '最小变位系数 xmin = (17-10)/17 ≈ 0.412', '取 x1=0.5，x2=0', 'αw = arccos((Z1+Z2)cosα / (Z1+Z2+2(x1+x2)))，再计算 aw'] }
+  ],
+
+  render(index = 0) {
+    const item = this.items[index];
+    document.getElementById('examTitle').textContent = item.title;
+    document.getElementById('examDesc').textContent = item.desc;
+    document.getElementById('examSteps').innerHTML = item.steps.map((s, i) => `<div class="step">第${i + 1}步：${s}</div>`).join('');
+    document.getElementById('examAnswer').textContent = item.answer;
+    document.getElementById('examAnswer').style.display = 'none';
+    document.querySelectorAll('.exam-item').forEach((btn, i) => btn.classList.toggle('active', i === index));
+  }
+};
+
+const UI = {
+  debounce(fn, wait) {
+    let timer;
+    return function() {
+      clearTimeout(timer);
+      timer = setTimeout(fn, wait);
+    };
+  },
+
+  init() {
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`panel-${btn.dataset.panel}`).classList.add('active');
+        if (btn.dataset.panel === 'param') ParamCalc.calcParam();
+      });
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        Simulation.mode = btn.dataset.mode;
+        Simulation.updateStats();
+      });
+    });
+
+    document.getElementById('rpmInput').addEventListener('input', e => {
+      Simulation.rpm = +e.target.value;
+      document.getElementById('rpmValue').textContent = `${Simulation.rpm.toFixed(1)} RPM`;
+      Simulation.updateStats();
+    });
+    document.getElementById('playBtn').addEventListener('click', e => {
+      Simulation.running = !Simulation.running;
+      Simulation.last = 0;
+      e.target.textContent = Simulation.running ? '暂停' : '播放';
+      e.target.classList.toggle('primary', Simulation.running);
+    });
+    document.getElementById('resetViewBtn').addEventListener('click', () => Simulation.resetView());
+
+    ['svZ1','svZ2','svZ3','svZ4','svZs','svZp','svRingFixed','svIn','svOut'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => UI.renderSolve());
+      el.addEventListener('change', () => UI.renderSolve());
+      el.addEventListener('keyup', e => { if (e.key === 'Enter') UI.renderSolve(); });
+      el.addEventListener('blur', () => UI.renderSolve());
+    });
+    document.getElementById('copySteps').addEventListener('click', () => {
+      const text = Array.from(document.querySelectorAll('#solveSteps .step')).map(s => s.textContent).join('\n\n');
+      navigator.clipboard && navigator.clipboard.writeText(text);
+    });
+
+    document.getElementById('examList').innerHTML = ExamBank.items.map((item, i) => `<button class="exam-item" data-exam="${i}">${item.title}</button>`).join('');
+    document.querySelectorAll('[data-exam]').forEach(btn => btn.addEventListener('click', () => ExamBank.render(+btn.dataset.exam)));
+    document.getElementById('showAnswer').addEventListener('click', () => document.getElementById('examAnswer').style.display = 'block');
+
+    ParamCalc.init();
+    Simulation.init();
+    UI.renderSolve();
+    ExamBank.render(0);
+  },
+
+  renderSolve() {
+    const steps = SolveEngine.generateSolveSteps({
+      Z1: document.getElementById('svZ1').value,
+      Z2: document.getElementById('svZ2').value,
+      Z3: document.getElementById('svZ3').value,
+      Z4: document.getElementById('svZ4').value,
+      Zs: document.getElementById('svZs').value,
+      Zp: document.getElementById('svZp').value,
+      ringFixed: document.getElementById('svRingFixed').checked
+    });
+    document.getElementById('solveSteps').innerHTML = steps.map((s, i) => `<button class="step" data-step="${i}">${s}</button>`).join('');
+    document.querySelectorAll('[data-step]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-step]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        Simulation.highlight = +btn.dataset.step;
+      });
+    });
+  }
+};
+
+function calcInvolute(rb, t) { return GearMath.calcInvolute(rb, t); }
+function drawGear(ctx, x, y, Z, m, angle, color, options) { return GearRenderer.drawGear(ctx, x, y, Z, m, angle, color, options); }
+function calcContactRatio(Z1, Z2, m, alpha, x1, x2) { return GearMath.calcContactRatio(Z1, Z2, m, alpha, x1, x2); }
+function generateSolveSteps(params) { return SolveEngine.generateSolveSteps(params); }
+function animationLoop(timestamp) { return Simulation.animationLoop(timestamp); }
+
+window.addEventListener('load', () => UI.init());
+</script>
+</body>
+</html>

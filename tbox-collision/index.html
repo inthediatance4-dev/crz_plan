@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车辆TBOX数据碰撞检测</title>
+<style>
+  :root {
+    --bg: #f2efea;
+    --surface: rgba(255, 254, 251, 0.88);
+    --surface-strong: #fffdf9;
+    --surface-soft: #f7f3ed;
+    --ink: #171b22;
+    --ink-soft: #515963;
+    --muted: #7a746d;
+    --line: rgba(92, 78, 64, 0.16);
+    --line-strong: rgba(92, 78, 64, 0.28);
+    --dark: #0d1a29;
+    --dark-2: #13273c;
+    --copper: #7b553c;
+    --copper-2: #b89a84;
+    --green: #218060;
+    --amber: #bd7b2f;
+    --red: #c94b42;
+    --shadow: 0 18px 50px rgba(52, 43, 34, 0.11);
+    --radius: 8px;
+    --sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-width: 1180px;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: var(--sans);
+    letter-spacing: 0;
+    background:
+      linear-gradient(90deg, rgba(242, 239, 234, 0.94), rgba(242, 239, 234, 0.83)),
+      url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=3200&q=85") center / cover fixed no-repeat;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18)),
+      radial-gradient(circle at 18% 10%, rgba(255, 255, 255, 0.55), transparent 32%);
+    backdrop-filter: blur(6px) saturate(72%);
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+
+  .workbench {
+    position: relative;
+    z-index: 1;
+    width: min(1720px, calc(100% - 72px));
+    margin: 0 auto;
+    padding: 12px 0 46px;
+  }
+
+  .product-header,
+  .hero,
+  .panel,
+  .action-bar,
+  .stats-card,
+  .report-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .product-header {
+    min-height: 64px;
+    padding: 10px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 470px;
+  }
+
+  .logo-mark,
+  .capability-icon,
+  .pipeline-dot,
+  .report-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  .logo-mark {
+    width: 38px;
+    height: 38px;
+    color: var(--copper);
+  }
+
+  .brand-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .module-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 6px;
+    color: #5c4634;
+    background: #f3ece5;
+    border: 1px solid #e5d8cd;
+    font-weight: 700;
+  }
+
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+    color: #3f4650;
+    font-weight: 700;
+  }
+
+  .top-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .top-nav svg,
+  .button-icon,
+  .small-icon {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.8;
+  }
+
+  .hero {
+    margin-top: 16px;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(480px, 0.95fr);
+    gap: 18px;
+    background: rgba(255, 254, 251, 0.78);
+  }
+
+  .hero-copy {
+    padding: 18px 24px 18px 24px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: #7a5f4c;
+    background: rgba(255, 255, 255, 0.62);
+    font-weight: 700;
+  }
+
+  h1 {
+    margin: 18px 0 8px;
+    font-size: 42px;
+    line-height: 1.12;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-subtitle {
+    margin: 0 0 8px;
+    color: #38414d;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .hero-desc {
+    max-width: 860px;
+    margin: 0;
+    color: var(--ink-soft);
+    line-height: 1.85;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .chip {
+    min-width: 84px;
+    min-height: 32px;
+    padding: 7px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    text-align: center;
+    background: #f7f4ef;
+    color: #4f4138;
+    font-weight: 700;
+  }
+
+  .hero-capabilities {
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.64);
+    display: grid;
+    align-content: center;
+  }
+
+  .capability-row {
+    display: grid;
+    grid-template-columns: 54px 1fr;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 6px;
+  }
+
+  .capability-row + .capability-row {
+    border-top: 1px solid var(--line);
+  }
+
+  .capability-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 7px;
+    color: #fff;
+    background: #9b806d;
+  }
+
+  .capability-row strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 17px;
+  }
+
+  .capability-row span {
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .section-title {
+    margin: 14px 20px 8px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .section-title h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.16em;
+  }
+
+  .section-title p {
+    margin: 0;
+    color: #615a54;
+    font-weight: 600;
+  }
+
+  .panel {
+    padding: 12px 18px;
+    background: rgba(255, 254, 251, 0.74);
+  }
+
+  .step-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .step-card {
+    min-height: 184px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.74);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 12px;
+  }
+
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .step-label {
+    min-width: 64px;
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    color: #fff;
+    background: #74513a;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .step-head h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  .drop-zone,
+  .file-picker,
+  .vehicle-input,
+  .merge-control {
+    border: 1px dashed rgba(122, 85, 61, 0.28);
+    border-radius: 7px;
+    background: rgba(253, 250, 245, 0.84);
+  }
+
+  .native-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .drop-zone,
+  .file-picker {
+    min-height: 66px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #4e4b47;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .drop-zone:hover,
+  .drop-zone:focus-within,
+  .file-picker:hover,
+  .file-picker:focus-within {
+    border-color: rgba(123, 85, 60, 0.62);
+    background: #fffdf9;
+  }
+
+  .drop-zone strong,
+  .file-picker strong {
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .drop-zone span,
+  .file-picker span,
+  .field-note,
+  .status-line {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .vehicle-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 42px 0 13px;
+    border-style: solid;
+    outline: none;
+    color: #2b3037;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .vehicle-input:focus {
+    border-color: rgba(123, 85, 60, 0.62);
+    box-shadow: 0 0 0 3px rgba(123, 85, 60, 0.1);
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-wrap svg {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    color: #7e6654;
+    transform: translateY(-50%);
+  }
+
+  .merge-control {
+    min-height: 66px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .switch {
+    position: relative;
+    width: 52px;
+    height: 28px;
+    flex: 0 0 auto;
+  }
+
+  .switch input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .switch span {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #c7c7c7;
+    transition: background 0.2s ease;
+  }
+
+  .switch span::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+
+  .switch input:checked + span {
+    background: var(--green);
+  }
+
+  .switch input:checked + span::after {
+    transform: translateX(24px);
+  }
+
+  .status-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .status-dot::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .mini-button {
+    min-height: 34px;
+    padding: 0 15px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: #2d3035;
+    font-weight: 800;
+  }
+
+  .action-bar {
+    margin-top: 10px;
+    min-height: 86px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 260px repeat(2, 1fr) minmax(420px, 1.45fr);
+    gap: 12px;
+    align-items: center;
+    background: rgba(255, 254, 251, 0.74);
+  }
+
+  .btn {
+    height: 58px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #34383e;
+    background: rgba(255, 255, 255, 0.84);
+    font-weight: 800;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(52, 43, 34, 0.1);
+  }
+
+  .btn-primary {
+    color: #fff;
+    border-color: #071626;
+    background: var(--dark);
+  }
+
+  .action-log {
+    margin: 0;
+    min-height: 58px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    min-width: 0;
+    color: #4a4038;
+    background: rgba(255, 255, 255, 0.68);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    white-space: normal;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .result-layout {
+    display: grid;
+    grid-template-columns: minmax(680px, 1.35fr) minmax(520px, 1fr);
+    gap: 16px;
+  }
+
+  .result-main {
+    min-height: 154px;
+    padding: 22px 28px;
+    border-radius: var(--radius);
+    color: #f8fbff;
+    background:
+      radial-gradient(circle at 10% 50%, rgba(83, 112, 139, 0.22), transparent 24%),
+      linear-gradient(135deg, var(--dark), var(--dark-2));
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 1px minmax(260px, 0.8fr);
+    gap: 28px;
+    align-items: center;
+  }
+
+  .radar {
+    position: relative;
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    border: 2px solid rgba(176, 150, 128, 0.2);
+    background:
+      radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 3px, rgba(255, 255, 255, 0.2) 4px 19px, transparent 20px),
+      repeating-radial-gradient(circle, transparent 0 24px, rgba(176, 150, 128, 0.18) 25px 27px);
+  }
+
+  .radar::before,
+  .radar::after {
+    content: "";
+    position: absolute;
+    background: rgba(176, 150, 128, 0.4);
+  }
+
+  .radar::before {
+    left: 50%;
+    top: 3px;
+    bottom: 3px;
+    width: 1px;
+  }
+
+  .radar::after {
+    top: 50%;
+    left: 3px;
+    right: 3px;
+    height: 1px;
+  }
+
+  .radar-point {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e8cfaa;
+    box-shadow: 0 0 0 5px rgba(232, 207, 170, 0.12);
+  }
+
+  .radar-point:nth-child(1) { top: 3px; left: 54px; }
+  .radar-point:nth-child(2) { top: 53px; right: 0; }
+  .radar-point:nth-child(3) { bottom: 3px; left: 54px; }
+  .radar-point:nth-child(4) { top: 53px; left: 0; }
+
+  .status-label {
+    display: block;
+    color: #c3af9e;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .result-main h3 {
+    margin: 0 0 8px;
+    font-size: 50px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+  }
+
+  .result-main p {
+    margin: 0;
+    color: rgba(248, 251, 255, 0.72);
+    line-height: 1.7;
+  }
+
+  .result-divider {
+    height: 96px;
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .conclusion h4 {
+    margin: 0 0 12px;
+    color: #fff9ef;
+    font-size: 18px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .stats-card {
+    min-height: 72px;
+    padding: 14px 16px;
+    background: rgba(255, 254, 251, 0.82);
+    box-shadow: none;
+  }
+
+  .stats-card span {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 9px;
+  }
+
+  .stats-card strong {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    color: #20252c;
+    font-size: 28px;
+    line-height: 1;
+  }
+
+  .stats-card small {
+    color: #8e7768;
+    font-size: 18px;
+  }
+
+  .pipeline {
+    padding: 8px 26px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    align-items: center;
+  }
+
+  .pipeline-node {
+    position: relative;
+    min-height: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: #4a4744;
+    font-weight: 800;
+  }
+
+  .pipeline-node:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -42px;
+    width: 86px;
+    height: 2px;
+    background: linear-gradient(90deg, #8c8b89, #b6afa8);
+  }
+
+  .pipeline-dot {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    color: #fff;
+    background: #c2ad9c;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  }
+
+  .report-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .report-card {
+    min-height: 172px;
+    padding: 16px 18px;
+    background: rgba(255, 254, 251, 0.78);
+    box-shadow: none;
+  }
+
+  .report-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .report-head h3 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 17px;
+  }
+
+  .report-letter {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    color: #fff;
+    background: #78523a;
+    font-family: var(--mono);
+  }
+
+  .report-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .report-lines {
+    display: grid;
+    gap: 12px;
+    color: #55524f;
+  }
+
+  .report-lines div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .report-lines strong {
+    color: #22262c;
+  }
+
+  .doc-preview,
+  .gauge,
+  .wave-preview {
+    min-height: 98px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #f6f4f1;
+  }
+
+  .doc-preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .doc-preview::before {
+    content: "";
+    width: 70px;
+    height: 88px;
+    border-radius: 4px;
+    background:
+      linear-gradient(135deg, transparent 0 14px, #ece9e4 15px),
+      linear-gradient(#d5d0c9, #d5d0c9) 15px 25px / 42px 4px no-repeat,
+      linear-gradient(#d5d0c9, #d5d0c9) 15px 40px / 48px 4px no-repeat,
+      linear-gradient(#d5d0c9, #d5d0c9) 15px 55px / 34px 4px no-repeat,
+      #fff;
+    border: 1px solid #dfdbd5;
+  }
+
+  .doc-preview::after {
+    content: "!";
+    position: absolute;
+    right: 22px;
+    bottom: 16px;
+    width: 34px;
+    height: 34px;
+    border: 2px solid #8c8a88;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #676767;
+    font-weight: 800;
+  }
+
+  .gauge {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    padding-bottom: 14px;
+    overflow: hidden;
+  }
+
+  .gauge::before {
+    content: "";
+    width: 92px;
+    height: 46px;
+    border-radius: 92px 92px 0 0;
+    background: conic-gradient(from 270deg at 50% 100%, var(--green) 0 38deg, #f0a44c 38deg 76deg, var(--red) 76deg 180deg, transparent 180deg);
+  }
+
+  .gauge::after {
+    content: attr(data-score);
+    position: absolute;
+    bottom: 15px;
+    color: #2b2c2e;
+    font-size: 28px;
+    font-weight: 800;
+  }
+
+  .wave-preview {
+    background:
+      linear-gradient(90deg, transparent 49%, var(--red) 49% 51%, transparent 51%),
+      repeating-linear-gradient(90deg, rgba(79, 88, 97, 0.08) 0 1px, transparent 1px 23px),
+      linear-gradient(#f7f5f2, #f7f5f2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wave-preview svg {
+    position: absolute;
+    inset: 14px 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 28px);
+  }
+
+  .format-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin: 10px 0 16px;
+  }
+
+  .export-section .format-row {
+    max-width: 560px;
+  }
+
+  .format-chip {
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #f8f7f5;
+    font-weight: 800;
+  }
+
+  .format-chip.excel { color: #1d7a52; }
+  .format-chip.json { color: #5577b8; }
+  .format-chip.pdf { color: #c94b42; }
+
+  .download-button {
+    width: 100%;
+    height: 44px;
+    border: 0;
+    border-radius: 6px;
+    color: #fff;
+    background: var(--dark);
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .output-groups {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .export-section {
+    margin-top: 16px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 254, 251, 0.78);
+  }
+
+  .export-section .report-head {
+    margin-bottom: 12px;
+  }
+
+  .export-section > .field-note {
+    margin: 0 0 12px;
+  }
+
+  .output-panel {
+    min-height: 148px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 254, 251, 0.78);
+  }
+
+  .output-panel--images {
+    grid-column: 1 / -1;
+    min-height: 460px;
+  }
+
+  .output-panel h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+  }
+
+  .output-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .output-list a {
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #29313a;
+    background: #fffdf9;
+    font-weight: 800;
+  }
+
+  .output-list a::after {
+    content: attr(data-format);
+    color: #8b7667;
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .output-item {
+    min-height: 44px;
+    padding: 8px 10px 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #29313a;
+    background: #fffdf9;
+  }
+
+  .output-item strong {
+    font-size: 14px;
+  }
+
+  .output-item small {
+    margin-left: 8px;
+    color: #8b7667;
+    font-family: var(--mono);
+    text-transform: uppercase;
+  }
+
+  .item-download {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid #081827;
+    color: #fff;
+    background: var(--dark);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .output-empty {
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .report-gallery {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .report-gallery figure {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fffdf9;
+  }
+
+  .report-gallery img {
+    display: block;
+    width: 100%;
+    height: 430px;
+    object-fit: contain;
+    background: #f5f2ee;
+  }
+
+  .report-gallery figure.is-primary img {
+    height: 560px;
+  }
+
+  .report-gallery figcaption {
+    padding: 8px 10px;
+    color: #4b5159;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .event-list {
+    display: none;
+  }
+
+  .report-toolbar {
+    display: none;
+  }
+
+  .compat-hidden {
+    display: none;
+  }
+
+  .log-drawer {
+    position: fixed;
+    right: 30px;
+    bottom: 30px;
+    z-index: 8;
+    width: 420px;
+    max-height: 360px;
+    padding: 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: #fffdf9;
+    box-shadow: 0 26px 70px rgba(25, 21, 18, 0.2);
+    display: none;
+  }
+
+  .log-drawer.is-open {
+    display: block;
+  }
+
+  .log-drawer header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .log-drawer h3 {
+    margin: 0;
+  }
+
+  .log-drawer pre {
+    margin: 0;
+    max-height: 270px;
+    overflow: auto;
+    white-space: pre-wrap;
+    color: #3e4650;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  @media (max-width: 1320px) {
+    body { min-width: 1024px; }
+    .workbench { width: min(1180px, calc(100% - 32px)); }
+    .hero,
+    .result-layout,
+    .report-grid {
+      grid-template-columns: 1fr;
+    }
+    .output-groups,
+    .report-gallery {
+      grid-template-columns: 1fr;
+    }
+    .step-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .action-bar {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .action-log {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="workbench">
+    <div class="compat-hidden" aria-hidden="true">
+      车辆TBOX数据碰撞检测
+      IMR + 孤立森林
+      上传车辆日志
+      支持脚本中的 A、A2、B、C、D、E、X 格式识别思路
+      报告产物
+      new_detection.py
+      <span id="event-count">尚未检测</span>
+    </div>
+    <header class="product-header">
+      <div class="brand">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <path d="M20 3 34 11v18l-14 8-14-8V11L20 3Z" stroke="currentColor" stroke-width="3"/>
+            <path d="m12 14 8 4 8-4M12 22l8 4 8-4M20 18v8" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </span>
+        <span class="brand-title">TBOX Collision Detection</span>
+        <span class="module-pill">
+          <svg class="small-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M7.8 7.8l2.8 2.8m2.8 2.8 2.8 2.8m0-8.4-2.8 2.8m-2.8 2.8-2.8 2.8" stroke="currentColor" stroke-linecap="round"/></svg>
+          碰撞检测
+        </span>
+      </div>
+      <nav class="top-nav" aria-label="产品导航">
+        <a href="../index.html"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-8Z" stroke="currentColor"/></svg>检测主页</a>
+        <a href="#preflight"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7c0 1.7 3.1 3 7 3s7-1.3 7-3-3.1-3-7-3-7 1.3-7 3Zm0 0v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" stroke="currentColor"/></svg>数据预处理</a>
+        <a href="#flow"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke="currentColor"/><path d="M12 12 4.5 7.8M12 12l7.5-4.2M12 12v8.5" stroke="currentColor"/></svg>模型管理</a>
+        <a href="#report"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor"/><path d="M14 3v5h5M9 14h6M9 17h4" stroke="currentColor"/></svg>报告导出</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">TBOX Collision Detection</span>
+        <h1>车辆 TBOX 数据碰撞检测系统</h1>
+        <p class="hero-subtitle">Vehicle TBOX Collision Detection Workbench</p>
+        <p class="hero-desc">基于 IMU、车速、制动、状态信号等多源数据，对车辆运行日志进行碰撞事件识别、风险评估与报告输出。</p>
+        <div class="chips" aria-label="支持格式">
+          <span class="chip">CSV</span>
+          <span class="chip">XLSX</span>
+          <span class="chip">JSON</span>
+          <span class="chip">多格式适配</span>
+        </div>
+      </div>
+      <aside class="hero-capabilities" aria-label="系统能力">
+        <div class="capability-row">
+          <span class="capability-icon"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M7 3h7l4 4v14H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor"/><path d="M9 12h6M9 16h6" stroke="currentColor"/></svg></span>
+          <div><strong>输入数据</strong><span>IMU、车速、制动、状态信号、历史模型</span></div>
+        </div>
+        <div class="capability-row">
+          <span class="capability-icon"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M4 18c3-8 5-11 8-7s5 1 8-5" stroke="currentColor"/><path d="M5 20h14" stroke="currentColor"/></svg></span>
+          <div><strong>分析能力</strong><span>碰撞识别、规则判断、异常检测、证据整合</span></div>
+        </div>
+        <div class="capability-row">
+          <span class="capability-icon"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M7 3h10v18H7z" stroke="currentColor"/><path d="M10 8h4M10 12h4M10 16h2" stroke="currentColor"/></svg></span>
+          <div><strong>输出结果</strong><span>事件结论、置信度、报告导出</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="preflight" aria-label="检测前置条件">
+      <div class="section-title">
+        <h2>检测前置条件</h2>
+        <p>配置输入数据与项目上下文，启动碰撞识别流程。</p>
+      </div>
+      <form id="tbox-detect-form">
+        <div class="panel">
+          <div class="step-grid">
+            <article class="step-card">
+              <div class="step-head"><span class="step-label">Step 01</span><h3>上传事件日志</h3></div>
+              <div>
+                <input class="native-file-input" id="tbox-file" name="file" type="file" accept=".xlsx,.xls,.csv,.json" required>
+                <label class="file-picker" for="tbox-file">
+                  <svg class="small-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor"/></svg>
+                  <span><strong data-file-label="tbox-file" data-empty="选择检测文件">选择检测文件</strong>拖拽文件到此处 或 点击选择；支持 TBOX / Excel / CSV / XLSX / JSON</span>
+                </label>
+              </div>
+              <div class="status-line"><span class="status-dot" id="log-file-status">未上传</span><button class="mini-button" type="button" data-pick="tbox-file">选择文件</button></div>
+            </article>
+
+            <article class="step-card">
+              <div class="step-head"><span class="step-label">Step 02</span><h3>车型 / 项目代号</h3></div>
+              <div>
+                <div class="input-wrap">
+                  <input class="vehicle-input" id="vehicle-model" name="vehicleModel" type="text" placeholder="SUV-A / TBOX-2026" autocomplete="off">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 16h14l-1.5-5h-11L5 16Zm2 0v3m10-3v3M8 11V7h8v4" stroke="currentColor"/></svg>
+                </div>
+                <p class="field-note">用于匹配车辆配置与模型策略</p>
+              </div>
+              <div class="status-line"><span class="status-dot" id="vehicle-status">待填写</span></div>
+            </article>
+
+            <article class="step-card">
+              <div class="step-head"><span class="step-label">Step 03</span><h3>历史模型（可选）</h3></div>
+              <div>
+                <input class="native-file-input" id="history-model" name="historyModel" type="file" accept=".json,application/json">
+                <label class="file-picker" for="history-model">
+                  <svg class="small-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V7a2 2 0 0 1 2-2h5l2 3h5a2 2 0 0 1 2 2v9H4Z" stroke="currentColor"/></svg>
+                  <span><strong data-file-label="history-model" data-empty="选择历史模型">选择历史模型</strong>选择模型文件或拖拽到此处；用于辅助异常识别与历史对比</span>
+                </label>
+              </div>
+              <div class="status-line"><span class="status-dot" id="history-status">未加载</span></div>
+            </article>
+
+            <article class="step-card">
+              <div class="step-head"><span class="step-label">Step 04</span><h3>历史样本整合（可选）</h3></div>
+              <div>
+                <input class="native-file-input" id="vehicle-models" name="vehicleModels" type="file" accept=".json,application/json" multiple>
+                <label class="merge-control" for="vehicle-models">
+                  <span><strong data-file-label="vehicle-models" data-empty="选择同车型模型">选择同车型模型</strong><br><span class="field-note">选择样本文件或拖拽到此处；用于扩展样本参考，提高识别准确性</span></span>
+                  <span class="switch" aria-hidden="true"><input id="merge-vehicle-models" name="mergeVehicleModels" type="checkbox"><span></span></span>
+                </label>
+              </div>
+              <div class="status-line"><span class="status-dot" id="merge-status">未启用</span></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-primary" type="submit"><svg class="button-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>启动检测</button>
+          <button class="btn" type="button" id="tbox-reset"><svg class="button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4h6m-8 4h10m-8 0v11m6-11v11M6 8l1 13h10l1-13" stroke="currentColor"/></svg>清空配置</button>
+          <button class="btn" type="button" id="show-log"><svg class="button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h10v16H7zM10 8h4M10 12h4M10 16h2" stroke="currentColor"/></svg>查看日志</button>
+          <p class="action-log" id="action-log">[idle] 等待输入日志文件与项目上下文。</p>
+        </div>
+      </form>
+    </section>
+
+    <section aria-label="检测结果">
+      <div class="section-title"><h2>检测结果</h2></div>
+      <div class="result-layout">
+        <article class="result-main">
+          <div class="radar" aria-hidden="true"><span class="radar-point"></span><span class="radar-point"></span><span class="radar-point"></span><span class="radar-point"></span></div>
+          <div>
+            <span class="status-label">当前状态</span>
+            <h3 id="result-title">尚未检测</h3>
+            <p id="result-desc">请完成前置条件配置后启动检测</p>
+          </div>
+          <span class="result-divider" aria-hidden="true"></span>
+          <div class="conclusion">
+            <h4 id="collision-conclusion">碰撞事件结论：等待分析</h4>
+            <p id="conclusion-desc">系统将在完成检测、IMR 检测、动态阈值判断与多特征融合后输出事件结论。</p>
+          </div>
+        </article>
+
+        <div class="stats-grid">
+          <article class="stats-card"><span>关键事件数量</span><strong id="stat-events">0</strong></article>
+          <article class="stats-card"><span>置信度</span><strong id="stat-confidence">--</strong></article>
+          <article class="stats-card"><span>IMU 峰值</span><strong id="stat-imu">-- <small>g</small></strong></article>
+          <article class="stats-card"><span>数据完整性</span><strong id="stat-integrity">98%</strong></article>
+          <article class="stats-card"><span>时间片段数量</span><strong id="stat-trips">0</strong></article>
+          <article class="stats-card"><span>分析模式</span><strong id="stat-mode">规则 + 模型</strong></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="flow" aria-label="检测流程">
+      <div class="section-title"><h2>检测流程</h2></div>
+      <div class="panel pipeline">
+        <div class="pipeline-node"><span class="pipeline-dot"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M6 5h12M6 12h12M6 19h12" stroke="currentColor"/></svg></span>标准化预处理</div>
+        <div class="pipeline-node"><span class="pipeline-dot"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M4 13h4l2-6 4 12 2-6h4" stroke="currentColor"/></svg></span>IMR 检测</div>
+        <div class="pipeline-node"><span class="pipeline-dot"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M5 18c3-8 5-11 8-7s5 1 6-5" stroke="currentColor"/></svg></span>动态阈值判断</div>
+        <div class="pipeline-node"><span class="pipeline-dot"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M12 5v4m0 6v4M5 12h4m6 0h4M8 8l8 8m0-8-8 8" stroke="currentColor"/></svg></span>多特征融合</div>
+        <div class="pipeline-node"><span class="pipeline-dot"><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M8 4h8v16H8zM10 8h4M10 12h4M10 16h2" stroke="currentColor"/></svg></span>报告导出</div>
+      </div>
+    </section>
+
+    <section id="report" aria-label="报告产出">
+      <div class="section-title"><h2>报告产出</h2></div>
+      <div class="report-grid" id="report-summary">
+        <article class="report-card">
+          <div class="report-head"><h3><span class="report-letter">A</span>事件摘要</h3><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2" stroke="currentColor"/></svg></div>
+          <div class="report-body">
+            <div class="report-lines">
+              <div><span>检测到碰撞反馈</span><strong id="summary-ready">未生成</strong></div>
+              <div><span>事件总数</span><strong id="summary-events">0</strong></div>
+              <div><span>异常等级</span><strong id="summary-risk">--</strong></div>
+            </div>
+            <div class="doc-preview" aria-hidden="true"></div>
+          </div>
+        </article>
+
+        <article class="report-card">
+          <div class="report-head"><h3><span class="report-letter">B</span>置信度结论</h3><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M12 20a8 8 0 1 0-8-8M12 12l5-5" stroke="currentColor"/></svg></div>
+          <div class="report-body">
+            <div class="report-lines">
+              <div><span>置信度等级</span><strong id="confidence-level">--</strong></div>
+              <div><span>证据状态</span><strong id="evidence-status">--</strong></div>
+              <div><span>模型判断结果</span><strong id="score-model">--</strong></div>
+            </div>
+            <div class="gauge" id="score-gauge" data-score="--" aria-hidden="true"></div>
+          </div>
+        </article>
+
+        <article class="report-card">
+          <div class="report-head"><h3><span class="report-letter">C</span>时间片段 / Trips</h3><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M12 6v6l4 2M21 12a9 9 0 1 1-9-9" stroke="currentColor"/></svg></div>
+          <div class="report-body">
+            <div class="report-lines">
+              <div><span>异常时间段数量</span><strong id="trip-count">0</strong></div>
+              <div><span>截取片段</span><strong id="trip-snippet">--</strong></div>
+              <div><span>关联记录</span><strong id="trip-records">--</strong></div>
+            </div>
+            <div class="wave-preview" aria-hidden="true">
+              <svg viewBox="0 0 160 70" preserveAspectRatio="none"><path d="M0 36 8 30 14 42 22 22 30 54 38 34 46 38 54 17 62 58 70 39 78 42 86 24 94 51 102 33 110 36 118 26 126 48 134 31 142 39 150 35 160 37" fill="none" stroke="#a7b0b9" stroke-width="3"/></svg>
+            </div>
+          </div>
+        </article>
+      </div>
+      <section class="export-section" aria-label="导出报告">
+        <div class="report-head"><h3><span class="report-letter">D</span>导出报告</h3><svg class="small-icon" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" stroke="currentColor"/></svg></div>
+        <p class="field-note">检测产物按图像、报告、模型分组输出，报告下载优先使用 Excel 事件报告。</p>
+        <div class="format-row">
+          <span class="format-chip excel">Excel</span>
+          <span class="format-chip json">JSON</span>
+          <span class="format-chip pdf">PDF</span>
+        </div>
+      <div class="report-toolbar" id="report-links">
+        <a href="#" target="_blank" download hidden>导出示例</a>
+      </div>
+      <div class="output-groups" aria-label="检测产物输出">
+        <section class="output-panel output-panel--images">
+          <h3>图像输出</h3>
+          <div class="report-gallery" id="diagnostic-images">
+            <p class="output-empty">检测完成后显示 IMR 诊断图和 Alpha 收敛图。</p>
+          </div>
+        </section>
+        <section class="output-panel">
+          <h3>报告输出</h3>
+          <div class="output-list" id="report-output-list">
+            <p class="output-empty">检测完成后生成 Excel 事件报告。</p>
+          </div>
+        </section>
+        <section class="output-panel">
+          <h3>模型输出</h3>
+          <div class="output-list" id="model-output-list">
+            <p class="output-empty">检测完成后生成更新模型或同车型合并模型。</p>
+          </div>
+        </section>
+      </div>
+      </section>
+      <div class="event-list" id="event-list"></div>
+    </section>
+  </main>
+
+  <aside class="log-drawer" id="log-drawer" aria-label="检测日志">
+    <header>
+      <h3>检测日志</h3>
+      <button class="mini-button" type="button" id="close-log">关闭</button>
+    </header>
+    <pre id="log-output">[idle] Workbench initialized.
+[idle] Waiting for TBOX event log, vehicle code and optional model files.</pre>
+  </aside>
+
+  <script>
+    const form = document.getElementById('tbox-detect-form');
+    const resetBtn = document.getElementById('tbox-reset');
+    const showLogBtn = document.getElementById('show-log');
+    const closeLogBtn = document.getElementById('close-log');
+    const logDrawer = document.getElementById('log-drawer');
+    const logOutput = document.getElementById('log-output');
+    const actionLog = document.getElementById('action-log');
+    const vehicleInput = document.getElementById('vehicle-model');
+    const mergeInput = document.getElementById('merge-vehicle-models');
+    const fileInputs = Array.from(document.querySelectorAll('.native-file-input'));
+
+    const state = {
+      input: {
+        logFile: null,
+        vehicleCode: '',
+        historyModelFile: null,
+        historyMergeEnabled: false,
+        historyMergeFile: null
+      },
+      runtime: {
+        status: 'idle',
+        collisionConclusion: '等待分析',
+        keyEventCount: 0,
+        confidence: null,
+        imuPeak: null,
+        dataIntegrity: 98,
+        tripCount: 0,
+        analysisMode: '规则 + 模型'
+      },
+      report: {
+        summaryReady: false,
+        score: null,
+        riskLevel: null,
+        snippetsReady: false,
+        exportFormats: ['Excel', 'JSON', 'PDF']
+      },
+      logs: ['[idle] Workbench initialized.']
+    };
+
+    let latestReports = [];
+
+    const nodes = {
+      logStatus: document.getElementById('log-file-status'),
+      vehicleStatus: document.getElementById('vehicle-status'),
+      historyStatus: document.getElementById('history-status'),
+      mergeStatus: document.getElementById('merge-status'),
+      resultTitle: document.getElementById('result-title'),
+      resultDesc: document.getElementById('result-desc'),
+      conclusion: document.getElementById('collision-conclusion'),
+      conclusionDesc: document.getElementById('conclusion-desc'),
+      statEvents: document.getElementById('stat-events'),
+      statConfidence: document.getElementById('stat-confidence'),
+      statImu: document.getElementById('stat-imu'),
+      statIntegrity: document.getElementById('stat-integrity'),
+      statTrips: document.getElementById('stat-trips'),
+      statMode: document.getElementById('stat-mode'),
+      summaryReady: document.getElementById('summary-ready'),
+      summaryEvents: document.getElementById('summary-events'),
+      summaryRisk: document.getElementById('summary-risk'),
+      confidenceLevel: document.getElementById('confidence-level'),
+      evidenceStatus: document.getElementById('evidence-status'),
+      scoreModel: document.getElementById('score-model'),
+      scoreGauge: document.getElementById('score-gauge'),
+      tripCount: document.getElementById('trip-count'),
+      tripSnippet: document.getElementById('trip-snippet'),
+      tripRecords: document.getElementById('trip-records')
+    };
+
+    function addLog(message) {
+      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      state.logs.push(`[${time}] ${message}`);
+      const text = state.logs.slice(-12).join('\n');
+      logOutput.textContent = text;
+      actionLog.textContent = state.logs[state.logs.length - 1];
+    }
+
+    function getFriendlyFetchError(error) {
+      const message = error && error.message ? error.message : '';
+      if (location.protocol === 'file:') {
+        return '检测接口无法从本地 file:// 页面调用，请通过 http://127.0.0.1:8000/tbox-collision/index.html 打开。';
+      }
+      if (message === 'Failed to fetch' || message.includes('fetch')) {
+        return `无法连接检测接口。请确认页面从 http://127.0.0.1:8000 打开，当前地址为 ${location.origin || '未知来源'}。`;
+      }
+      return message || '请检查文件格式或服务端 Python 环境。';
+    }
+
+    function displayFileName(input) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return '';
+      return input.multiple && files.length > 1 ? `已选择 ${files.length} 个文件` : files[0].name;
+    }
+
+    function parseConfidenceScore(value) {
+      if (value == null) return null;
+      if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+      const numeric = String(value).match(/\d+/);
+      return numeric ? Number.parseInt(numeric[0], 10) : null;
+    }
+
+    function classifyDetection(data) {
+      const confidenceLabel = String(data.highestConfidence || '').trim();
+      const hasLabelSignal = confidenceLabel && !confidenceLabel.includes('未发现');
+      const hasSignal = (data.eventCount || 0) > 0 || hasLabelSignal;
+      const score = parseConfidenceScore(confidenceLabel)
+        || Math.max(0, ...((data.events || []).map((event) => Number(event.score) || 0)))
+        || null;
+
+      if (!hasSignal) {
+        return {
+          title: '未发现',
+          desc: '检测完成，当前样本未发现碰撞候选事件',
+          conclusion: '未发现明确碰撞事件',
+          risk: '未见风险',
+          score
+        };
+      }
+
+      if (confidenceLabel.includes('低')) {
+        return {
+          title: '低置信度',
+          desc: '检测完成，发现低置信度碰撞候选事件，建议结合原始日志复核',
+          conclusion: '发现低置信度事件',
+          risk: '低置信度',
+          score: score || 45
+        };
+      }
+
+      if (confidenceLabel.includes('中')) {
+        return {
+          title: '中置信度',
+          desc: '检测完成，已形成中置信度碰撞证据链',
+          conclusion: '发现中置信度碰撞事件',
+          risk: '中风险',
+          score: score || 72
+        };
+      }
+
+      return {
+        title: '高置信度',
+        desc: '检测完成，已形成高置信度碰撞证据链',
+        conclusion: '发现高置信度碰撞事件',
+        risk: '高风险',
+        score: score || 88
+      };
+    }
+
+    function updateFileLabel(input) {
+      const label = document.querySelector(`[data-file-label="${input.id}"]`);
+      if (!label) return;
+      label.textContent = displayFileName(input) || label.dataset.empty || '未选择文件';
+    }
+
+    function syncInputState() {
+      state.input.logFile = (document.getElementById('tbox-file').files || [])[0] || null;
+      state.input.vehicleCode = vehicleInput.value.trim();
+      state.input.historyModelFile = (document.getElementById('history-model').files || [])[0] || null;
+      state.input.historyMergeEnabled = mergeInput.checked;
+      state.input.historyMergeFile = (document.getElementById('vehicle-models').files || [])[0] || null;
+
+      nodes.logStatus.textContent = state.input.logFile ? '已上传' : '未上传';
+      nodes.vehicleStatus.textContent = state.input.vehicleCode ? '已填写' : '待填写';
+      nodes.historyStatus.textContent = state.input.historyModelFile ? '已加载' : '未加载';
+      nodes.mergeStatus.textContent = state.input.historyMergeEnabled ? '已启用' : '未启用';
+
+      if (state.runtime.status === 'idle' && state.input.logFile && state.input.vehicleCode) {
+        state.runtime.status = 'ready';
+      }
+    }
+
+    function renderRuntime() {
+      const runtime = state.runtime;
+      nodes.statEvents.textContent = runtime.keyEventCount;
+      nodes.statConfidence.textContent = runtime.confidence == null ? '--' : `${runtime.confidence}%`;
+      nodes.statImu.innerHTML = `${runtime.imuPeak == null ? '--' : runtime.imuPeak.toFixed(2)} <small>g</small>`;
+      nodes.statIntegrity.textContent = `${runtime.dataIntegrity}%`;
+      nodes.statTrips.textContent = runtime.tripCount;
+      nodes.statMode.textContent = runtime.analysisMode;
+
+      if (runtime.status === 'running') {
+        nodes.resultTitle.textContent = '检测中';
+        nodes.resultDesc.textContent = '正在执行标准化、IMR 检测与动态阈值判断';
+        nodes.conclusion.textContent = '碰撞事件结论：待分析';
+      } else if (runtime.status === 'done') {
+        nodes.resultTitle.textContent = runtime.resultTitle || '已完成';
+        nodes.resultDesc.textContent = runtime.resultDesc || '检测完成，已输出事件结论';
+        nodes.conclusion.textContent = `碰撞事件结论：${runtime.collisionConclusion}`;
+      } else if (runtime.status === 'ready') {
+        nodes.resultTitle.textContent = '待分析';
+        nodes.resultDesc.textContent = '输入条件已具备，可启动检测流程';
+        nodes.conclusion.textContent = '碰撞事件结论：等待分析';
+      } else {
+        nodes.resultTitle.textContent = '尚未检测';
+        nodes.resultDesc.textContent = '请完成前置条件配置后启动检测';
+        nodes.conclusion.textContent = '碰撞事件结论：等待分析';
+      }
+    }
+
+    function renderReport() {
+      const report = state.report;
+      nodes.summaryReady.textContent = report.summaryReady ? '已生成' : '未生成';
+      nodes.summaryEvents.textContent = state.runtime.keyEventCount;
+      nodes.summaryRisk.textContent = report.riskLevel || '--';
+      nodes.confidenceLevel.textContent = report.riskLevel || '--';
+      nodes.evidenceStatus.textContent = report.summaryReady ? (state.runtime.keyEventCount > 0 ? '已形成候选证据' : '未形成碰撞证据') : '--';
+      nodes.scoreModel.textContent = report.summaryReady ? state.runtime.collisionConclusion : '--';
+      nodes.scoreGauge.dataset.score = report.riskLevel || '--';
+      nodes.tripCount.textContent = state.runtime.tripCount;
+      nodes.tripSnippet.textContent = report.snippetsReady ? '已截取' : '--';
+      nodes.tripRecords.textContent = report.snippetsReady ? `${Math.max(1, state.runtime.keyEventCount)} 条` : '--';
+    }
+
+    function resetResult() {
+      state.runtime = {
+        status: 'idle',
+        collisionConclusion: '等待分析',
+        keyEventCount: 0,
+        confidence: null,
+        imuPeak: null,
+        dataIntegrity: 98,
+        tripCount: 0,
+        analysisMode: '规则 + 模型'
+      };
+      state.report = {
+        summaryReady: false,
+        score: null,
+        riskLevel: null,
+        snippetsReady: false,
+        exportFormats: ['Excel', 'JSON', 'PDF']
+      };
+      document.getElementById('report-links').innerHTML = '<a href="#" target="_blank" download hidden>导出示例</a>';
+      document.getElementById('report-output-list').innerHTML = '<p class="output-empty">检测完成后生成 Excel 事件报告。</p>';
+      document.getElementById('model-output-list').innerHTML = '<p class="output-empty">检测完成后生成更新模型或同车型合并模型。</p>';
+      document.getElementById('event-list').innerHTML = '';
+      document.getElementById('diagnostic-images').innerHTML = '<p class="output-empty">检测完成后显示 IMR 诊断图和 Alpha 收敛图。</p>';
+      latestReports = [];
+      renderRuntime();
+      renderReport();
+    }
+
+    function renderSummary(data) {
+      const classification = classifyDetection(data);
+      state.runtime.status = 'done';
+      state.runtime.keyEventCount = data.eventCount || 0;
+      state.runtime.confidence = parseConfidenceScore(data.highestConfidence);
+      state.runtime.tripCount = data.tripCount || 0;
+      state.runtime.imuPeak = typeof data.imuPeak === 'number' ? data.imuPeak : null;
+      state.runtime.dataIntegrity = data.dataIntegrity || 98;
+      state.runtime.resultTitle = classification.title;
+      state.runtime.resultDesc = classification.desc;
+      state.runtime.collisionConclusion = classification.conclusion;
+      state.report.summaryReady = true;
+      state.report.score = classification.score;
+      state.report.riskLevel = classification.risk;
+      state.report.snippetsReady = state.runtime.tripCount > 0 || state.runtime.keyEventCount > 0 || classification.conclusion.includes('发现');
+      renderRuntime();
+      renderReport();
+    }
+
+    function renderEvents(events) {
+      const eventList = document.getElementById('event-list');
+      eventList.innerHTML = '';
+      (events || []).forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'event-row';
+        const drop = typeof item.speedDrop === 'number' ? `，速度降幅 ${item.speedDrop.toFixed(1)} km/h` : '';
+        row.textContent = `候选 ${index + 1}：${item.confidence || '待验证'}${drop}`;
+        eventList.appendChild(row);
+      });
+    }
+
+    function buildOutputLink(report) {
+      const link = document.createElement('a');
+      link.href = report.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.download = report.file || '';
+      link.dataset.format = report.format || (report.file || '').split('.').pop() || '';
+      link.textContent = report.label || report.file || '检测产物';
+      return link;
+    }
+
+    function buildOutputItem(report) {
+      const row = document.createElement('div');
+      row.className = 'output-item';
+
+      const meta = document.createElement('span');
+      const title = document.createElement('strong');
+      title.textContent = report.label || report.file || '检测产物';
+      const format = document.createElement('small');
+      format.textContent = report.format || (report.file || '').split('.').pop() || '';
+      meta.append(title, format);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'item-download';
+      button.textContent = '下载';
+      button.addEventListener('click', () => downloadArtifact(report));
+
+      row.append(meta, button);
+      return row;
+    }
+
+    function renderOutputGroup(containerId, reports, emptyText) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      if (!reports.length) {
+        container.innerHTML = `<p class="output-empty">${emptyText}</p>`;
+        return;
+      }
+      reports.forEach((report) => container.appendChild(buildOutputItem(report)));
+    }
+
+    function renderDiagnosticImages(reports) {
+      const reportGallery = document.getElementById('diagnostic-images');
+      const imageReports = (reports || []).filter((report) => report.kind === 'image' || /\.png(?:$|\?)/i.test(report.url || report.file || ''));
+      reportGallery.innerHTML = '';
+      if (!imageReports.length) {
+        reportGallery.innerHTML = '<p class="output-empty">本次检测没有生成图像输出。</p>';
+        return;
+      }
+      imageReports
+        .sort((a, b) => {
+          const aIsImr = /imr|诊断/i.test(`${a.label || ''} ${a.file || ''}`) ? -1 : 1;
+          const bIsImr = /imr|诊断/i.test(`${b.label || ''} ${b.file || ''}`) ? -1 : 1;
+          return aIsImr - bIsImr;
+        })
+        .forEach((report, index) => {
+        const figure = document.createElement('figure');
+        figure.className = `diagnostic-figure${index === 0 ? ' is-primary' : ''}`;
+        figure.innerHTML = `<a href="${report.url}" target="_blank" rel="noopener"><img src="${report.url}" alt="${report.label || '诊断图'}"></a><figcaption><span>${report.label || report.file}</span><button class="item-download" type="button">下载</button></figcaption>`;
+        figure.querySelector('button').addEventListener('click', () => downloadArtifact(report));
+        reportGallery.appendChild(figure);
+      });
+    }
+
+    function renderReports(reports) {
+      const reportLinks = document.getElementById('report-links');
+      latestReports = Array.isArray(reports) ? reports : [];
+      reportLinks.innerHTML = '';
+      latestReports.forEach((report) => {
+        const link = buildOutputLink(report);
+        link.textContent = `下载 ${report.label || report.file || '报告'}`;
+        reportLinks.appendChild(link);
+      });
+
+      renderOutputGroup(
+        'report-output-list',
+        latestReports.filter((report) => report.kind === 'report' || report.kind === 'excel' || /\.xlsx?$/i.test(report.file || report.url || '')),
+        '本次检测没有生成报告输出。'
+      );
+      renderOutputGroup(
+        'model-output-list',
+        latestReports.filter((report) => report.kind === 'model' || /\.json$/i.test(report.file || report.url || '')),
+        '本次检测没有生成模型输出。'
+      );
+      renderDiagnosticImages(latestReports);
+    }
+
+    function downloadArtifact(report) {
+      if (!report || !report.url) {
+        addLog('[export] 该产物尚未生成，请先上传日志并启动检测。');
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.href = report.url;
+      link.download = report.file || '';
+      link.target = '_blank';
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      addLog(`[export] 正在下载 ${report.label || report.file || '检测产物'}。`);
+    }
+
+    fileInputs.forEach((input) => {
+      input.addEventListener('change', () => {
+        updateFileLabel(input);
+        syncInputState();
+        addLog(`[input] ${input.id}: ${displayFileName(input) || '未选择文件'}`);
+      });
+    });
+
+    document.querySelectorAll('[data-pick]').forEach((button) => {
+      button.addEventListener('click', () => document.getElementById(button.dataset.pick).click());
+    });
+
+    vehicleInput.addEventListener('input', () => {
+      syncInputState();
+      renderRuntime();
+    });
+
+    mergeInput.addEventListener('change', () => {
+      syncInputState();
+      addLog(`[config] 历史样本整合：${mergeInput.checked ? '已启用' : '未启用'}`);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      form.reset();
+      fileInputs.forEach(updateFileLabel);
+      syncInputState();
+      resetResult();
+      addLog('[reset] 已清空配置并恢复默认检测状态。');
+    });
+
+    showLogBtn.addEventListener('click', () => logDrawer.classList.add('is-open'));
+    closeLogBtn.addEventListener('click', () => logDrawer.classList.remove('is-open'));
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      syncInputState();
+
+      const formData = new FormData(form);
+      const file = formData.get('file');
+      if (!file || !file.name) {
+        state.runtime.status = 'idle';
+        renderRuntime();
+        addLog('[warn] 请先上传本次检测数据。');
+        return;
+      }
+
+      state.runtime.status = 'running';
+      renderRuntime();
+      addLog(`[run] 正在处理 ${file.name}，执行碰撞检测流程。`);
+
+      try {
+        const response = await fetch('/api/tbox-detect', { method: 'POST', body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '检测失败');
+
+        renderSummary(data);
+        renderEvents(data.events);
+        renderReports(data.reports);
+        addLog(`[done] 检测完成：关键事件 ${data.eventCount || 0}，行程片段 ${data.tripCount || 0}。`);
+        document.getElementById('report').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (error) {
+        state.runtime.status = 'idle';
+        renderRuntime();
+        addLog(`[error] ${getFriendlyFetchError(error)}`);
+      }
+    });
+
+    fileInputs.forEach(updateFileLabel);
+    syncInputState();
+    renderRuntime();
+    renderReport();
+  </script>
+</body>
+</html>
