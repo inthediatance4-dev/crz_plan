@@ -400,4 +400,56 @@ async function postTboxMultipart(url) {
       await close(server);
     }
   });
+
+  await run('visitor logger records page and api traffic while skipping health checks', async () => {
+    const tempRoot = fs.mkdtempSync(path.join(root, '.tmp-visitor-log-'));
+    const visitorLogPath = path.join(tempRoot, 'visitor-events.jsonl');
+    const server = http.createServer(
+      createRequestHandler({
+        rootDir: root,
+        visitorLogPath,
+        uploadFile: async (file) => ({
+          objectKey: `uploads/${file.fileName}`,
+          url: `https://upload.example.com/uploads/${file.fileName}`
+        })
+      })
+    );
+    const port = await listen(server);
+
+    try {
+      const homeResponse = await fetch(`http://127.0.0.1:${port}/`, {
+        headers: {
+          Referer: 'https://example.com/start',
+          'User-Agent': 'visitor-test'
+        }
+      });
+      assert.equal(homeResponse.status, 200);
+
+      const uploadResponse = await postMultipart(
+        `http://127.0.0.1:${port}/api/upload`,
+        'demo.txt',
+        'text/plain',
+        'hello upload'
+      );
+      assert.equal(uploadResponse.status, 200);
+
+      const healthResponse = await fetch(`http://127.0.0.1:${port}/healthz`);
+      assert.equal(healthResponse.status, 200);
+
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      const logLines = fs.readFileSync(visitorLogPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
+      const events = logLines.map((line) => JSON.parse(line));
+
+      assert.equal(events.length, 2);
+      assert.equal(events[0].path, '/');
+      assert.equal(events[0].referer, 'https://example.com/start');
+      assert.equal(events[0].userAgent, 'visitor-test');
+      assert.equal(events[1].path, '/api/upload');
+      assert.ok(events.every((event) => event.path !== '/healthz'));
+    } finally {
+      await close(server);
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
 })();

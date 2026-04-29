@@ -1,7 +1,10 @@
 import sys
-sys.stdout.reconfigure(encoding='utf-8')
+from pathlib import Path
 
-with open(r'c:\Users\86189\Desktop\工作1\crz_plan\mech-sim\js\gear.js', 'r', encoding='utf-8') as f:
+sys.stdout.reconfigure(encoding='utf-8')
+ROOT = Path(__file__).resolve().parent
+
+with open(ROOT / 'mech-sim' / 'js' / 'gear.js', 'r', encoding='utf-8') as f:
     lines = f.readlines()
 
 new_lines = []
@@ -12,6 +15,6 @@ for i, line in enumerate(lines):
     else:
         new_lines.append(line)
 
-with open(r'c:\Users\86189\Desktop\工作1\crz_plan\mech-sim\js\gear.js', 'w', encoding='utf-8') as f:
+with open(ROOT / 'mech-sim' / 'js' / 'gear.js', 'w', encoding='utf-8') as f:
     f.writelines(new_lines)
 print('gear.js undercut text fixed')

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AMON · 封面</title>
-<link rel="preload" as="image" href="art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg">
+<link rel="preload" as="image" href="art_pic/optimized/1f7524f7523b6f288b943f1ee4cb2e0d.webp" fetchpriority="high">
 <style>
   :root {
     --text: #f5f7fb;
@@ -31,7 +31,7 @@
     font-family: var(--sans);
     color: var(--text);
     background:
-      #0a1019 url("art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg")
+      #0a1019 url("art_pic/optimized/1f7524f7523b6f288b943f1ee4cb2e0d.webp")
       center / cover no-repeat;
   }
 
@@ -47,9 +47,31 @@
     background: #0a1019;
   }
 
+  .cover-poster,
   .scene-track {
     position: absolute;
     inset: 0;
+  }
+
+  .cover-poster {
+    background:
+      #0a1019 url("art_pic/optimized/1f7524f7523b6f288b943f1ee4cb2e0d.webp")
+      center / cover no-repeat;
+    opacity: 1;
+    transition: opacity 0.8s ease;
+  }
+
+  .scene-track {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .cover-shell.is-ready .scene-track {
+    opacity: 1;
+  }
+
+  .cover-shell.is-ready .cover-poster {
+    opacity: 0;
   }
 
   .scene {
@@ -184,42 +206,61 @@
 
   @media (max-width: 720px) {
     .frame {
-      padding: 10px;
+      padding: 0;
     }
 
-    .cover-card,
+    .cover-card {
+      min-height: 100vh;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    .cover-card::before {
+      background:
+        radial-gradient(circle at center, rgba(255, 255, 255, 0.055), transparent 22%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+    }
+
     .content {
-      min-height: calc(100vh - 20px);
+      min-height: 100vh;
+      padding: 26vh 22px 14vh;
     }
 
-    .top-link {
-      top: 18px;
-      left: 18px;
+    .content-inner {
+      width: min(100%, 520px);
+      gap: 18px;
     }
 
-    .content {
-      padding: 92px 18px 72px;
+    .intro {
+      width: min(100%, calc(100vw - 56px));
+      max-width: 22rem;
+      font-size: 0.92rem;
+      line-height: 1.8;
+      word-break: break-all;
     }
 
     .actions {
       width: 100%;
+      margin-top: 10px;
     }
 
     .chip {
       width: 100%;
+      max-width: 360px;
     }
   }
 </style>
 </head>
 <body>
   <div class="cover-shell">
+    <div class="cover-poster" aria-hidden="true"></div>
     <div class="scene-track" id="scene-track"></div>
     <div class="scene-overlay"></div>
 
     <div class="frame">
       <div class="cover-card">
-        <a class="top-link" href="index.html">返回主页</a>
-
         <div class="content">
           <div class="content-inner">
             <h1 class="name">AMON</h1>
@@ -235,16 +276,17 @@
 
   <script>
     const scenes = [
-      "art_pic/0fa7a2b28c857f40d5e2093792d3120d.jpg",
-      "art_pic/1f7524f7523b6f288b943f1ee4cb2e0d.jpg",
-      "art_pic/487c17a12c55760c1e84e76a950f46e3.jpg",
-      "art_pic/c3789084962c3c548272d815655ea641.jpg",
-      "art_pic/cec474cc96ee4bcd5b5200ac64d4d489.jpg",
-      "art_pic/f32d662382a8a76968848cc1508b7281.jpg"
+      "art_pic/optimized/0fa7a2b28c857f40d5e2093792d3120d.webp",
+      "art_pic/optimized/1f7524f7523b6f288b943f1ee4cb2e0d.webp",
+      "art_pic/optimized/487c17a12c55760c1e84e76a950f46e3.webp",
+      "art_pic/optimized/c3789084962c3c548272d815655ea641.webp",
+      "art_pic/optimized/cec474cc96ee4bcd5b5200ac64d4d489.webp",
+      "art_pic/optimized/f32d662382a8a76968848cc1508b7281.webp"
     ];
 
+    const shell = document.querySelector(".cover-shell");
     const track = document.getElementById("scene-track");
-    let current = Math.floor(Math.random() * scenes.length);
+    let current = 1;
 
     const sceneElements = scenes.map((url, index) => {
       const scene = document.createElement("div");
@@ -254,6 +296,17 @@
 
       return scene;
     });
+
+    const initialImage = new Image();
+    initialImage.src = scenes[current];
+    if (typeof initialImage.decode === "function") {
+      initialImage.decode()
+        .catch(() => {})
+        .finally(() => shell.classList.add("is-ready"));
+    } else {
+      initialImage.addEventListener("load", () => shell.classList.add("is-ready"), { once: true });
+      initialImage.addEventListener("error", () => shell.classList.add("is-ready"), { once: true });
+    }
 
     scenes
       .filter((_, index) => index !== current)

@@ -1,8 +1,11 @@
 import sys
+from pathlib import Path
+
 sys.stdout.reconfigure(encoding='utf-8')
+ROOT = Path(__file__).resolve().parent
 
 # Fix fourbar.js
-with open(r'c:\Users\86189\Desktop\工作1\crz_plan\mech-sim\js\fourbar.js', 'r', encoding='utf-8') as f:
+with open(ROOT / 'mech-sim' / 'js' / 'fourbar.js', 'r', encoding='utf-8') as f:
     lines = f.readlines()
 
 new_lines = []
@@ -51,12 +54,12 @@ for i, line in enumerate(lines):
     else:
         new_lines.append(line)
 
-with open(r'c:\Users\86189\Desktop\工作1\crz_plan\mech-sim\js\fourbar.js', 'w', encoding='utf-8') as f:
+with open(ROOT / 'mech-sim' / 'js' / 'fourbar.js', 'w', encoding='utf-8') as f:
     f.writelines(new_lines)
 print('fourbar.js fixed - ' + str(len(new_lines)) + ' lines')
 
 # Fix crank-slider.js
-with open(r'c:\Users\86189\Desktop\工作1\crz_plan\mech-sim\js\crank-slider.js', 'r', encoding='utf-8') as f:
+with open(ROOT / 'mech-sim' / 'js' / 'crank-slider.js', 'r', encoding='utf-8') as f:
     lines = f.readlines()
 
 new_lines = []
@@ -73,6 +76,6 @@ for i, line in enumerate(lines):
     else:
         new_lines.append(line)
 
-with open(r'c:\Users\86189\Desktop\工作1\crz_plan\mech-sim\js\crank-slider.js', 'w', encoding='utf-8') as f:
+with open(ROOT / 'mech-sim' / 'js' / 'crank-slider.js', 'w', encoding='utf-8') as f:
     f.writelines(new_lines)
 print('crank-slider.js fixed - ' + str(len(new_lines)) + ' lines')

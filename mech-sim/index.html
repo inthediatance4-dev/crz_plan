@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=1440, initial-scale=1.0">
 <title>机械原理 - 四杆机构仿真</title>
-<link rel="stylesheet" href="style.css?v=20260423-target-rebuild-22">
+<link rel="stylesheet" href="style.css?v=20260428-mobilefix-3">
 </head>
 <body>
 <header class="app-header">
@@ -653,13 +653,52 @@
   </section>
 </main>
 
-<script src="js/common.js?v=20260423-target-rebuild-4"></script>
-<script src="js/fourbar.js?v=20260423-target-rebuild-14"></script>
+<script src="js/common.js?v=20260428-mobilefix-3"></script>
+<script src="js/fourbar.js?v=20260428-mobilefix-6"></script>
 <script src="js/crank-slider.js?v=20260423-target-rebuild-1"></script>
 <script src="js/cam.js?v=20260423-target-rebuild-1"></script>
 <script src="js/gear.js?v=20260416-7"></script>
 <script src="js/gear-train.js?v=20260420-gear-inline"></script>
 <script src="js/dof.js?v=20260423-target-rebuild-1"></script>
-<script src="js/main.js?v=20260423-target-rebuild-11"></script>
+<script src="js/main.js?v=20260428-mobilefix-3"></script>
+<script>
+  (() => {
+    const root = document.documentElement;
+
+    const applyWorkbenchHeight = () => {
+      const viewport = window.visualViewport;
+      const width = Math.round(viewport ? viewport.width : window.innerWidth);
+      const height = Math.round(viewport ? viewport.height : window.innerHeight);
+      const portrait = height > width;
+      const mobile = width < 900;
+      const topbarOffset = portrait ? 118 : 74;
+      const workbenchHeight = mobile
+        ? (portrait ? 760 : 820)
+        : Math.max(720, height - topbarOffset);
+      root.style.setProperty('--mobile-workbench-height', `${workbenchHeight}px`);
+    };
+
+    const reflow = () => {
+      applyWorkbenchHeight();
+      if (window.App && typeof window.App.redrawActive === 'function') {
+        window.App.redrawActive();
+      }
+    };
+
+    window.addEventListener('load', () => {
+      reflow();
+      requestAnimationFrame(reflow);
+      setTimeout(reflow, 120);
+      setTimeout(reflow, 320);
+    }, { passive: true });
+    window.addEventListener('pageshow', reflow, { passive: true });
+    window.addEventListener('resize', reflow, { passive: true });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(reflow, 120);
+      setTimeout(reflow, 320);
+    }, { passive: true });
+    applyWorkbenchHeight();
+  })();
+</script>
 </body>
 </html>

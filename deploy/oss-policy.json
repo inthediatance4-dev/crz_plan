@@ -1,0 +1,18 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "oss:PutObject",
+        "oss:GetObject",
+        "oss:ListObjects",
+        "oss:ListBuckets"
+      ],
+      "Resource": [
+        "acs:oss:*:*:chenyh-0903-upload-20260420",
+        "acs:oss:*:*:chenyh-0903-upload-20260420/*"
+      ]
+    }
+  ]
+}

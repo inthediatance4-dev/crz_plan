@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Robot Control</title>
     <style>
       :root {
@@ -30,6 +30,56 @@
         height: 100%;
         min-height: 100%;
         background: var(--bg);
+      }
+
+      .desktop-scale-viewport {
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .desktop-scale-stage {
+        width: 1440px;
+        height: 900px;
+        flex: 0 0 auto;
+        overflow: hidden;
+        transform-origin: top center;
+        transform: scale(var(--desktop-scale, 1));
+      }
+
+      @media (min-width: 901px) {
+        .desktop-scale-viewport {
+          height: 100dvh;
+          min-height: 100dvh;
+          overflow: hidden;
+          display: block;
+        }
+
+        .desktop-scale-stage {
+          width: 100%;
+          height: 100dvh;
+          min-height: 100dvh;
+          transform: none !important;
+        }
+
+        .app-shell {
+          height: 100dvh;
+        }
+
+        .workspace {
+          grid-template-columns: 220px minmax(0, 1fr) 320px;
+        }
+
+        .side-panel {
+          padding: 10px;
+        }
+
+        .scene-head {
+          padding: 8px 10px 4px;
+        }
       }
 
       body {
@@ -512,6 +562,23 @@
         color: rgba(223, 248, 255, 0.92);
       }
 
+      #scene-guide.is-highlighted {
+        border-color: rgba(103, 243, 186, 0.68);
+        box-shadow: 0 0 0 1px rgba(103, 243, 186, 0.18), 0 0 22px rgba(103, 243, 186, 0.16);
+        animation: sceneGuideHighlight 0.9s ease-in-out 0s 3;
+      }
+
+      @keyframes sceneGuideHighlight {
+        0%, 100% {
+          background: rgba(5, 22, 43, 0.72);
+          transform: translateY(0);
+        }
+        50% {
+          background: rgba(10, 34, 53, 0.9);
+          transform: translateY(-1px);
+        }
+      }
+
       #robot-scene {
         width: 100%;
         height: 100%;
@@ -712,7 +779,7 @@
 
       .help-panel,
       .stage-overlay-panel {
-        width: min(960px, calc(100vw - 40px));
+        width: min(960px, calc(100% - 40px));
         border-radius: 18px;
         border: 1px solid rgba(130, 199, 255, 0.25);
         background: linear-gradient(180deg, rgba(8, 30, 57, 0.9), rgba(4, 18, 37, 0.88));
@@ -1169,7 +1236,7 @@
         accent-color: #56d8ff;
       }
 
-      @media (max-width: 700px) {
+      @media (max-width: 0px) {
         .nl-layout {
           grid-template-columns: 1fr;
         }
@@ -1180,7 +1247,7 @@
       }
 
       .stage-overlay-panel {
-        width: min(900px, calc(100vw - 56px));
+        width: min(900px, calc(100% - 56px));
         padding: 18px;
       }
 
@@ -1291,7 +1358,7 @@
         transform: translateY(0);
       }
 
-      @media (max-width: 1200px) {
+      @media (max-width: 0px) {
         .workspace {
           grid-template-columns: 235px minmax(0, 1fr) 330px;
         }
@@ -1301,13 +1368,13 @@
         }
       }
 
-      @media (max-width: 420px) {
+      @media (max-width: 0px) {
         .command-grid {
           grid-template-columns: 1fr;
         }
       }
 
-      @media (max-width: 960px) {
+      @media (max-width: 0px) {
         body {
           overflow: auto;
         }
@@ -1385,6 +1452,8 @@
     </style>
   </head>
   <body>
+  <div class="desktop-scale-viewport">
+  <div class="desktop-scale-stage">
   <div class="app-shell">
     <header class="topbar">
       <a href="../index.html" class="nav-btn">&#36820;&#22238;</a>
@@ -1392,7 +1461,7 @@
         <h1>&#26426;&#22120;&#20154;&#25511;&#21046;</h1>
       </div>
       <div class="topbar-actions">
-        <button id="ai-mode-btn" class="nav-btn" type="button">AI &#25511;&#21046;</button>
+        <button id="ai-mode-btn" class="nav-btn" type="button">&#33258;&#28982;&#35821;&#35328;&#25511;&#21046;</button>
         <button id="next-stage-btn" class="primary-btn" type="button">&#19979;&#19968;&#20851;</button>
         <button id="task-tips-btn" class="ghost-btn" type="button">&#20219;&#21153;&#25552;&#31034;</button>
         <button id="solution-btn" class="ghost-btn" type="button">&#26631;&#20934;&#31572;&#26696;</button>
@@ -1605,8 +1674,55 @@
     </div>
   </div>
 
-  <script src="js/robot-logic.js?v=20260420-demo12"></script>
-  <script src="js/main.js?v=20260420-demo12"></script>
-  <script src="js/ai-features.js?v=20260420-demo12"></script>
+  </div>
+  </div>
+
+  <script src="js/robot-logic.js?v=20260428-mobilefix-4"></script>
+  <script src="js/main.js?v=20260428-mobilefix-4"></script>
+  <script src="js/ai-features.js?v=20260428-mobilefix-4"></script>
+  <script>
+    (() => {
+      const stage = document.querySelector('.desktop-scale-stage');
+      if (!stage) return;
+
+      const baseWidth = 1440;
+      const baseHeight = 900;
+
+      const viewportSize = () => {
+        const viewport = window.visualViewport;
+        return {
+          width: viewport ? viewport.width : window.innerWidth,
+          height: viewport ? viewport.height : window.innerHeight
+        };
+      };
+
+      const applyScale = () => {
+        const { width, height } = viewportSize();
+        if (width > 900) {
+          stage.style.setProperty('--desktop-scale', '1');
+          return;
+        }
+        const fitScale = Math.min(width / baseWidth, height / baseHeight);
+        const portrait = height > width;
+        const scale = fitScale * (portrait ? 0.78 : 0.92);
+        stage.style.setProperty('--desktop-scale', String(scale));
+      };
+
+      window.addEventListener('resize', applyScale, { passive: true });
+      window.addEventListener('pageshow', applyScale, { passive: true });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(applyScale, 120);
+        setTimeout(applyScale, 320);
+      }, { passive: true });
+      window.addEventListener('load', () => {
+        applyScale();
+        requestAnimationFrame(applyScale);
+        setTimeout(applyScale, 120);
+        setTimeout(applyScale, 320);
+      }, { passive: true });
+      applyScale();
+    })();
+  </script>
 </body>
 </html>
+

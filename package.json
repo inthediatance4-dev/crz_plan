@@ -7,6 +7,8 @@
   },
   "scripts": {
     "start": "node server.js",
+    "visitors:summary": "node scripts/visitor_summary.js",
+    "server:snapshot": "node scripts/server_snapshot.js",
     "test": "node tests/zhe-site-content.test.js && node tests/fourbar-force-overlay.test.js && node tests/canvas-util.test.js && node tests/gear-train-run.test.js && node tests/gear-train-standalone.test.js && node tests/robot-ai-feature.test.js && node flexible-arm/tests/robot-logic.test.js && node tests/server-security.test.js && node tests/tbox-page-content.test.js && python tests/tbox-runner-models.test.py && python tests/new_detection_regressions.test.py"
   }
 }

@@ -82,6 +82,91 @@ function loadEnvFile(filePath) {
 
 loadEnvFile(path.join(__dirname, '.env'));
 
+function ensureParentDir(filePath) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+}
+
+function normalizeClientIp(value) {
+  if (!value) {
+    return '';
+  }
+
+  const first = String(value).split(',')[0].trim();
+  if (first.startsWith('::ffff:')) {
+    return first.slice(7);
+  }
+  return first;
+}
+
+function getClientIp(req) {
+  return normalizeClientIp(
+    req.headers['x-forwarded-for'] ||
+    req.headers['x-real-ip'] ||
+    req.socket?.remoteAddress ||
+    ''
+  );
+}
+
+function shouldLogVisitorEvent(req) {
+  const url = req.url || '';
+  const pathname = decodeURIComponent(url.split('?')[0] || '/');
+  const ext = path.extname(pathname).toLowerCase();
+  const ignoredPaths = new Set(['/healthz', '/favicon.ico']);
+
+  if (ignoredPaths.has(pathname)) {
+    return false;
+  }
+
+  if (pathname.startsWith('/tbox-results/')) {
+    return false;
+  }
+
+  if (ext && ext !== '.html') {
+    return false;
+  }
+
+  return true;
+}
+
+function createVisitorLogger(options = {}) {
+  const logPath =
+    options.visitorLogPath ||
+    process.env.VISITOR_LOG_PATH ||
+    path.join(options.rootDir || __dirname, 'data', 'visitor-events.jsonl');
+
+  return function logVisitorEvent(req, res, startedAt) {
+    if (!shouldLogVisitorEvent(req)) {
+      return;
+    }
+
+    try {
+      ensureParentDir(logPath);
+      const url = new URL(req.url || '/', 'http://localhost');
+      const event = {
+        ts: new Date().toISOString(),
+        method: req.method || 'GET',
+        path: url.pathname,
+        query: url.search || '',
+        status: res.statusCode || 0,
+        durationMs: Number(process.hrtime.bigint() - startedAt) / 1e6,
+        ip: getClientIp(req),
+        forwardedFor: normalizeClientIp(req.headers['x-forwarded-for'] || ''),
+        userAgent: req.headers['user-agent'] || '',
+        referer: req.headers.referer || req.headers.referrer || '',
+        host: req.headers.host || ''
+      };
+
+      fs.appendFile(logPath, `${JSON.stringify(event)}\n`, (error) => {
+        if (error) {
+          console.error(`Failed to write visitor event: ${error.message}`);
+        }
+      });
+    } catch (error) {
+      console.error(`Failed to log visitor event: ${error.message}`);
+    }
+  };
+}
+
 function json(res, statusCode, payload) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -271,6 +356,14 @@ function findDefaultTboxScript() {
   return candidates.find((candidate) => fs.existsSync(candidate)) || '';
 }
 
+function findPreferredTboxScript() {
+  const candidates = [
+    process.env.TBOX_DETECTION_SCRIPT,
+    path.join(__dirname, 'tbox-collision', 'new_detection.py')
+  ].filter(Boolean);
+  return candidates.find((candidate) => fs.existsSync(candidate)) || findDefaultTboxScript();
+}
+
 function runProcess(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -311,8 +404,12 @@ function createTboxDetector(options = {}) {
     const jobDir = path.join(resultsRoot, jobId);
     const inputPath = path.join(jobDir, file.fileName);
     const runnerPath = path.join(rootDir, 'scripts', 'tbox_detection_runner.py');
-    const scriptPath = options.tboxDetectionScript || findDefaultTboxScript();
-    const pythonBin = options.pythonBin || process.env.PYTHON || process.env.PYTHON_BIN || 'python';
+    const scriptPath = options.tboxDetectionScript || findPreferredTboxScript();
+    const pythonBin =
+      options.pythonBin ||
+      process.env.PYTHON ||
+      process.env.PYTHON_BIN ||
+      (process.platform === 'win32' ? 'python' : 'python3');
 
     if (!scriptPath) {
       throw new Error('Server is missing TBOX detection script configuration.');
@@ -447,7 +544,7 @@ async function handleUpload(req, res, options) {
 
 function resolveStaticPath(rootDir, requestPath) {
   const cleanPath = decodeURIComponent((requestPath || '/').split('?')[0]);
-  const normalized = cleanPath === '/' ? '/index.html' : cleanPath;
+  const normalized = cleanPath === '/' ? '/cover.html' : cleanPath;
   let joined = path.normalize(path.join(rootDir, normalized.replace(/^\/+/, '')));
 
   if (!joined.startsWith(rootDir)) {
@@ -525,8 +622,21 @@ async function proxyBailian(req, res, options) {
 
 function createRequestHandler(options = {}) {
   const rootDir = path.resolve(options.rootDir || __dirname);
+  const logVisitorEvent = createVisitorLogger({ ...options, rootDir });
 
   return async function requestHandler(req, res) {
+    const startedAt = process.hrtime.bigint();
+    let logged = false;
+    const finalizeLog = () => {
+      if (logged) {
+        return;
+      }
+      logged = true;
+      logVisitorEvent(req, res, startedAt);
+    };
+    res.once('finish', finalizeLog);
+    res.once('close', finalizeLog);
+
     if (!req.url) {
       return json(res, 400, { error: 'Missing request URL.' });
     }
@@ -541,6 +651,10 @@ function createRequestHandler(options = {}) {
 
     if (req.method === 'POST' && req.url.startsWith('/api/tbox-detect')) {
       return handleTboxDetection(req, res, options);
+    }
+
+    if (req.method === 'GET' && req.url === '/healthz') {
+      return json(res, 200, { ok: true });
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -562,13 +676,16 @@ function createRequestHandler(options = {}) {
       }
 
       const ext = path.extname(filePath).toLowerCase();
-      const cacheControl = ext === '.html' || ext === '.js'
-        ? 'no-cache'
+      const noStoreAssets = new Set(['.html', '.js', '.css', '.json']);
+      const cacheControl = noStoreAssets.has(ext)
+        ? 'no-store, no-cache, must-revalidate'
         : 'public, max-age=3600';
 
       res.writeHead(200, {
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Cache-Control': cacheControl
+        'Cache-Control': cacheControl,
+        Pragma: 'no-cache',
+        Expires: '0'
       });
 
       if (req.method === 'HEAD') {
@@ -582,7 +699,7 @@ function createRequestHandler(options = {}) {
 
 function startServer(options = {}) {
   const port = Number(options.port || process.env.PORT || 8000);
-  const host = options.host || '127.0.0.1';
+  const host = options.host || process.env.HOST || '127.0.0.1';
   const handler = createRequestHandler(options);
   const server = http.createServer(handler);
 
@@ -605,6 +722,7 @@ if (require.main === module) {
 
 module.exports = {
   createRequestHandler,
+  createVisitorLogger,
   createOssUploader,
   createTboxDetector,
   handleUpload,

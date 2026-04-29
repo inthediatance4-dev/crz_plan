@@ -23,7 +23,7 @@ const LEGACY_STAGES = [
     theme: "AI控制演示岗位",
     summary: "把左侧红色方块搬到右侧托盘",
     goal: "让机械臂抓起左侧红色方块，经过安全点后放到右侧托盘。",
-    brief: "这个场景专门用于演示 AI 自然语言控制：红色方块在左侧，目标托盘在右侧。",
+    brief: "请打开自然语言控制模块。这个场景专门用于演示 AI 自然语言控制：红色方块在左侧，目标托盘在右侧。",
     stageCopy: "LEFT RED BLOCK -> SAFE -> RIGHT PALLET",
     par: 7,
     requiresSafeTransfer: true,
@@ -824,6 +824,7 @@ const state = {
   running: false,
   stagePhase: "pending",
   toastTimer: null,
+  sceneGuideHighlightTimer: null,
   animationToken: 0,
   motionSpeedRate: 1,
   teachingRoleKey: null,
@@ -976,7 +977,7 @@ function switchStage(index) {
   addLog(`已载入 ${currentStage().name}`, "success");
   addLog(currentStage().goal);
   renderAll();
-  openStageOverlay();
+  maybeOpenStageOverlay();
 }
 
 function starString(count) {
@@ -1019,6 +1020,17 @@ function showStageToast(message) {
   state.toastTimer = window.setTimeout(() => {
     el.stageToast.classList.remove("show");
   }, 3600);
+}
+
+function highlightSceneGuide() {
+  if (!el.sceneGuide) return;
+  window.clearTimeout(state.sceneGuideHighlightTimer);
+  el.sceneGuide.classList.remove("is-highlighted");
+  void el.sceneGuide.offsetWidth;
+  el.sceneGuide.classList.add("is-highlighted");
+  state.sceneGuideHighlightTimer = window.setTimeout(() => {
+    el.sceneGuide.classList.remove("is-highlighted");
+  }, 3000);
 }
 
 function renderStageList() {
@@ -1131,7 +1143,7 @@ function renderStageOverlay(stage, pointDescriptions) {
     : stage.tasks;
   const operations = [
     { title: "手动编排", detail: "在右侧添加 MOVE / GRIP / WAIT 等动作指令。" },
-    { title: "AI 控制", detail: "打开 AI 控制中心，用自然语言生成并执行动作。" }
+    { title: "自然语言控制", detail: "打开自然语言控制中心，用自然语言生成并执行动作。" }
   ];
   renderInfoList(el.stageOverlayTasks, tasks, true);
   renderInfoList(el.stageOverlayRoles, stage.teachRoles.map((role) => ({
@@ -1210,6 +1222,23 @@ function openStageOverlay() {
   }));
 }
 
+function shouldAutoOpenStageOverlay() {
+  return false;
+}
+
+function maybeOpenStageOverlay() {
+  if (shouldAutoOpenStageOverlay()) {
+    openStageOverlay();
+    return;
+  }
+  document.body.classList.remove("stage-onboarding");
+  el.stageOverlay.classList.remove("is-leaving");
+  el.stageOverlay.style.display = "none";
+  setStagePhase("active");
+  updateSummary("关卡进行中。可手动添加动作指令，也可打开自然语言控制中心输入自然语言命令。");
+  highlightSceneGuide();
+}
+
 function closeStageOverlay() {
   el.stageOverlay.classList.add("is-leaving");
   window.setTimeout(() => {
@@ -1223,11 +1252,12 @@ function startStageFromOverlay() {
   closeStageOverlay();
   document.body.classList.remove("stage-onboarding");
   setStagePhase("active");
-  updateSummary("关卡进行中。可手动添加动作指令，也可打开 AI 控制中心输入自然语言命令。");
+  updateSummary("关卡进行中。可手动添加动作指令，也可打开自然语言控制中心输入自然语言命令。");
+  highlightSceneGuide();
   if (stage.id === "stage-1") {
-    showStageToast("你可以手动添加动作指令，也可以打开 AI 控制中心输入“把左侧红块搬到右侧托盘”。");
+    showStageToast("你可以手动添加动作指令，也可以打开自然语言控制中心输入“把左侧红块搬到右侧托盘”。");
   }
-  addLog("任务已开始，可手动编排或调用 AI 控制中心。", "info");
+  addLog("任务已开始，可手动编排或调用自然语言控制中心。", "info");
 }
 
 function describePoint(key, point) {
@@ -3531,9 +3561,11 @@ function projectPoint(point) {
     return { x: 0, y: 0, scale: 0, visible: false };
   }
   const scale = SCENE.camera.fov / z;
+  const portrait = state.scene.height > state.scene.width;
+  const verticalAnchor = portrait ? 0.58 : 0.5;
   return {
     x: state.scene.width / 2 + x * scale,
-    y: state.scene.height * 0.58 - y * scale,
+    y: state.scene.height * verticalAnchor - y * scale,
     scale,
     visible: true,
     depth: z
@@ -3547,8 +3579,10 @@ function cameraDepth(point) {
 
 function screenRay(screenX, screenY) {
   const basis = cameraBasis();
+  const portrait = state.scene.height > state.scene.width;
+  const verticalAnchor = portrait ? 0.58 : 0.5;
   const nx = (screenX - state.scene.width / 2) / SCENE.camera.fov;
-  const ny = (state.scene.height * 0.58 - screenY) / SCENE.camera.fov;
+  const ny = (state.scene.height * verticalAnchor - screenY) / SCENE.camera.fov;
   const dir = normalize3({
     x: basis.forward.x + basis.right.x * nx + basis.up.x * ny,
     y: basis.forward.y + basis.right.y * nx + basis.up.y * ny,
@@ -3918,7 +3952,7 @@ function init() {
   bindEvents();
   renderAll();
   resizeCanvas();
-  openStageOverlay();
+  maybeOpenStageOverlay();
 }
 
 init();

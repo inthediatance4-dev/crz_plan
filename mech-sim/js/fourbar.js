@@ -683,8 +683,13 @@
     var sx = (w - 128) / Math.max(1, maxX - minX);
     var sy = (h - 122) / Math.max(1, maxY - minY);
     this.scale = Math.min(sx, sy) * this.zoomScale;
-    this.ox = 76 - minX * this.scale + this.panX;
-    this.oy = h - 88 + minY * this.scale + this.panY;
+    var portraitNarrow = window.innerWidth < 900 && window.innerHeight > window.innerWidth;
+    var midX = (minX + maxX) / 2;
+    var midY = (minY + maxY) / 2;
+    var targetCx = portraitNarrow ? w * 0.5 : w * 0.46;
+    var targetCy = portraitNarrow ? h * 0.38 : h * 0.62;
+    this.ox = targetCx - midX * this.scale + this.panX;
+    this.oy = targetCy + midY * this.scale + this.panY;
 
     var self = this;
     function sxp(x) { return self.ox + x * self.scale; }

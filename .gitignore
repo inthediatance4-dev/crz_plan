@@ -8,11 +8,14 @@ node_modules/
 .tmp-*.mjs
 .chrome-*/
 .edge-*/
+data/
 sketch-mentor-src/node_modules/
 scripts/__pycache__/
 tbox-results/
 mech-sim/__*.png
 files.zip
+deploy-package.tar.gz
+.deploy-package.tgz
 art_pic/05b9c9f91e64561ff190366616c23c99.jpg
 art_pic/38ae674db00a74ec2c1e3d1f6fe094be.jpg
 art_pic/4ecc73aa6f52aecd1cbe9fcc7e0592ff.jpg

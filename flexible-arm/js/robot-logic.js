@@ -11,7 +11,7 @@
       theme: "AI控制演示岗位",
       summary: "把左侧红色方块搬到右侧托盘",
       goal: "让机械臂抓起左侧红色方块，经过安全点后放到右侧托盘。",
-      brief: "这个场景专门用于演示 AI 自然语言控制：红色方块在左侧，目标托盘在右侧。",
+      brief: "请打开自然语言控制模块。这个场景专门用于演示 AI 自然语言控制：红色方块在左侧，目标托盘在右侧。",
       par: 7,
       unlockedCommands: [],
       requiresSafeTransfer: true,

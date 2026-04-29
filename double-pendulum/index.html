@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="desktop-scale-viewport">
+<div class="desktop-scale-stage">
 <header class="brand-header">
   <a href="../index.html" class="brand-back">返回</a>
   <div class="brand-copy">
@@ -163,6 +165,29 @@
   </div>
 </div>
 
+</div>
+</div>
+
 <script src="js/double-pendulum.js"></script>
+<script>
+(() => {
+  const stage = document.querySelector('.desktop-scale-stage');
+  if (!stage) return;
+
+  const baseWidth = 1440;
+  const baseHeight = 900;
+
+  const applyScale = () => {
+    const fitScale = Math.min(window.innerWidth / baseWidth, window.innerHeight / baseHeight);
+    const portrait = window.innerHeight > window.innerWidth;
+    const scale = fitScale * (portrait ? 0.78 : 0.92);
+    stage.style.setProperty('--desktop-scale', String(scale));
+  };
+
+  window.addEventListener('resize', applyScale, { passive: true });
+  window.addEventListener('orientationchange', applyScale, { passive: true });
+  applyScale();
+})();
+</script>
 </body>
 </html>

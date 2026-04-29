@@ -645,7 +645,7 @@
 
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 
@@ -1278,8 +1278,6 @@
 
         <div class="stats-grid">
           <article class="stats-card"><span>关键事件数量</span><strong id="stat-events">0</strong></article>
-          <article class="stats-card"><span>置信度</span><strong id="stat-confidence">--</strong></article>
-          <article class="stats-card"><span>IMU 峰值</span><strong id="stat-imu">-- <small>g</small></strong></article>
           <article class="stats-card"><span>数据完整性</span><strong id="stat-integrity">98%</strong></article>
           <article class="stats-card"><span>时间片段数量</span><strong id="stat-trips">0</strong></article>
           <article class="stats-card"><span>分析模式</span><strong id="stat-mode">规则 + 模型</strong></article>
@@ -1436,8 +1434,6 @@
       conclusion: document.getElementById('collision-conclusion'),
       conclusionDesc: document.getElementById('conclusion-desc'),
       statEvents: document.getElementById('stat-events'),
-      statConfidence: document.getElementById('stat-confidence'),
-      statImu: document.getElementById('stat-imu'),
       statIntegrity: document.getElementById('stat-integrity'),
       statTrips: document.getElementById('stat-trips'),
       statMode: document.getElementById('stat-mode'),
@@ -1558,8 +1554,6 @@
     function renderRuntime() {
       const runtime = state.runtime;
       nodes.statEvents.textContent = runtime.keyEventCount;
-      nodes.statConfidence.textContent = runtime.confidence == null ? '--' : `${runtime.confidence}%`;
-      nodes.statImu.innerHTML = `${runtime.imuPeak == null ? '--' : runtime.imuPeak.toFixed(2)} <small>g</small>`;
       nodes.statIntegrity.textContent = `${runtime.dataIntegrity}%`;
       nodes.statTrips.textContent = runtime.tripCount;
       nodes.statMode.textContent = runtime.analysisMode;
